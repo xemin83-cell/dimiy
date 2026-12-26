@@ -26,45 +26,45 @@
     --primary-hover: #1d6372;
     --accent: #1a5a68;
     --accent-gold: #d97706;
-    --bg: #edf2f4;
+    --bg: #d8e7ec;
     --header-bg: #12343d;
-    --nav-bg: rgba(255, 255, 255, 0.95);
+    --nav-bg: rgba(247, 251, 252, 0.95);
     --card: #ffffff;
-    --card-sub: #f5f8f9;
-    --input-bg: #f5f8f9;
-    --input-border: #baccd1;
-    --input-dis-bg: #edf2f4;
-    --input-dis-border: #d3dfe3;
-    --input-dis-text: #354d54;
-    --text: #0f2329;
-    --muted: #506970;
-    --border: #c6d7dc;
-    --divider: #e2ebed;
-    --btn-soft: #e8f0f2;
-    --btn-soft-text: #164651;
-    --btn-soft-hover: #d8e4e7;
+    --card-sub: #eff6f8;
+    --input-bg: #f6fbfc;
+    --input-border: #9ec0ca;
+    --input-dis-bg: #e5eff3;
+    --input-dis-border: #bfd5dc;
+    --input-dis-text: #215461;
+    --text: #10414d;
+    --muted: #3b6975;
+    --border: #a8c7d0;
+    --divider: #d2e3e8;
+    --btn-soft: #e2eff3;
+    --btn-soft-text: #124956;
+    --btn-soft-hover: #d1e3e9;
     --danger: #e11d48;
     --warn: #ea580c;
     --radius-card: 16px;
     --radius-ctrl: 12px;
     --radius-sm: 10px;
     --sticky-bar-h: 64px;
-    /* Градація як рамка логотипа (світла тема) */
-    --surf-card-bg: linear-gradient(155deg, #ffffff 0%, #f4f8f9 58%, #e8f1f3 100%);
-    --surf-card-border: rgba(24, 83, 96, 0.24);
-    --surf-card-shadow: 0 6px 18px rgba(15, 35, 41, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    --surf-input-bg: linear-gradient(155deg, #f9fcfc 0%, #edf4f6 100%);
-    --surf-input-border: rgba(24, 83, 96, 0.26);
-    --surf-input-shadow: 0 2px 6px rgba(15, 35, 41, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    --surf-dis-bg: linear-gradient(155deg, #eef3f5 0%, #e0eaed 100%);
-    --surf-dis-border: rgba(24, 83, 96, 0.20);
-    --surf-dis-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-    --surf-btn-bg: linear-gradient(155deg, #f4f9fa 0%, #dce8ec 100%);
-    --surf-btn-border: rgba(24, 83, 96, 0.24);
-    --surf-btn-shadow: 0 2px 6px rgba(15, 35, 41, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    --surf-primary-bg: linear-gradient(155deg, #247888 0%, #185360 62%, #113c46 100%);
-    --surf-primary-border: rgba(164, 214, 224, 0.35);
-    --surf-primary-shadow: 0 4px 12px rgba(24, 83, 96, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    /* Об'ємна градація світлої теми під стиль темної теми та логотипа */
+    --surf-card-bg: linear-gradient(155deg, #ffffff 0%, #f3f9fb 52%, #e0eef2 100%);
+    --surf-card-border: rgba(20, 82, 96, 0.30);
+    --surf-card-shadow: 0 12px 26px -6px rgba(14, 58, 69, 0.16), 0 4px 10px rgba(14, 58, 69, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 -2px 0 rgba(18, 70, 82, 0.06);
+    --surf-input-bg: linear-gradient(160deg, #ffffff 0%, #edf5f7 100%);
+    --surf-input-border: rgba(20, 82, 96, 0.32);
+    --surf-input-shadow: 0 3px 8px rgba(14, 58, 69, 0.07), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(18, 70, 82, 0.06);
+    --surf-dis-bg: linear-gradient(160deg, #ebf3f5 0%, #dbe8ec 100%);
+    --surf-dis-border: rgba(20, 82, 96, 0.24);
+    --surf-dis-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 1px 3px rgba(14, 58, 69, 0.05);
+    --surf-btn-bg: linear-gradient(160deg, #ffffff 0%, #d9e9ee 100%);
+    --surf-btn-border: rgba(20, 82, 96, 0.30);
+    --surf-btn-shadow: 0 4px 10px -2px rgba(14, 58, 69, 0.14), 0 1px 3px rgba(14, 58, 69, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1.5px 0 rgba(18, 70, 82, 0.08);
+    --surf-primary-bg: linear-gradient(155deg, #288798 0%, #185c6b 58%, #10414c 100%);
+    --surf-primary-border: rgba(164, 214, 224, 0.40);
+    --surf-primary-shadow: 0 6px 16px -2px rgba(18, 76, 88, 0.36), inset 0 1.5px 0 rgba(255, 255, 255, 0.32), inset 0 -2px 0 rgba(8, 36, 42, 0.24);
   }
 
   body.theme-dark {
@@ -128,6 +128,11 @@
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
+  body:not(.theme-dark) {
+    background-image: radial-gradient(circle at 50% 0%, rgba(28, 128, 146, 0.14) 0%, rgba(24, 83, 96, 0.06) 44%, transparent 74%);
+    background-repeat: no-repeat;
+  }
+
   body.theme-dark {
     background-image: radial-gradient(circle at 50% 0%, rgba(42, 148, 164, 0.12) 0%, rgba(18, 52, 62, 0.07) 42%, transparent 72%);
     background-repeat: no-repeat;
@@ -154,7 +159,7 @@
 
   /* ==================== HEADER ==================== */
   header {
-    height: 58px;
+    height: 62px;
     padding: 0 14px;
     position: sticky;
     top: 0;
@@ -165,7 +170,7 @@
     justify-content: space-between;
     gap: 8px;
     background: var(--header-bg);
-    background-image: radial-gradient(circle at 32px 50%, rgba(38, 128, 144, 0.36) 0%, rgba(20, 68, 78, 0.21) 26%, transparent 48%);
+    background-image: radial-gradient(circle at 36px 50%, rgba(38, 128, 144, 0.38) 0%, rgba(20, 68, 78, 0.22) 28%, transparent 52%);
     color: #ffffff;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
@@ -180,19 +185,27 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: opacity 0.15s ease;
   }
+  .header-brand:active { opacity: 0.85; }
 
   .header-app-icon-wrap {
     position: relative;
     isolation: isolate;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
     overflow: hidden;
     background: linear-gradient(155deg, #1f3239 0%, #132329 56%, #0b161b 100%);
     border: 1px solid rgba(164, 200, 210, 0.31);
     box-shadow:
-      0 0 14px rgba(38, 128, 144, 0.30),
+      0 0 16px rgba(38, 128, 144, 0.32),
       0 4px 12px rgba(4, 10, 13, 0.46),
       inset 0 1px 0 rgba(255, 255, 255, 0.14);
     display: inline-flex;
@@ -208,13 +221,13 @@
     mix-blend-mode: lighten;
   }
   .header-app-icon-fallback {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     display: none;
   }
 
   .brand-wordmark {
-    height: 29px;
+    height: 33px;
     width: auto;
     color: #ffffff;
     display: block;
@@ -1014,7 +1027,7 @@
   /* ==================== PAYMENT TAB ==================== */
   .pinned-total-bar {
     position: sticky;
-    top: 58px;
+    top: 62px;
     z-index: 90;
     margin: 0 -14px 12px;
     padding: 10px 14px;
@@ -1539,7 +1552,7 @@
     z-index: 220;
     padding: 9px 14px;
     border-radius: 12px;
-    background: #0f2329;
+    background: #10414d;
     border: 1px solid rgba(78, 176, 190, 0.34);
     color: #ffffff;
     font-size: 12px;
@@ -2181,31 +2194,32 @@
   }
   .app-splash-icon-stage {
     position: relative;
-    width: 152px;
-    height: 152px;
+    width: clamp(180px, 46vw, 210px);
+    height: clamp(180px, 46vw, 210px);
     display: flex;
     align-items: center;
     justify-content: center;
+    animation: splashPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .app-splash-halo {
     position: absolute;
-    inset: -38px;
+    inset: -44px;
     border-radius: 999px;
     pointer-events: none;
-    background: radial-gradient(circle, rgba(38, 142, 160, 0.34) 0%, rgba(20, 68, 78, 0.20) 48%, transparent 72%);
+    background: radial-gradient(circle, rgba(38, 142, 160, 0.36) 0%, rgba(20, 68, 78, 0.22) 48%, transparent 72%);
   }
   .app-splash-icon-wrap {
     position: relative;
     isolation: isolate;
     width: 100%;
     height: 100%;
-    border-radius: 38px;
+    border-radius: 44px;
     overflow: hidden;
     background: linear-gradient(155deg, #1f3239 0%, #132329 55%, #0b161b 100%);
     border: 1.5px solid rgba(164, 200, 210, 0.34);
     box-shadow:
-      0 0 36px rgba(38, 128, 144, 0.36),
-      0 18px 40px rgba(4, 10, 13, 0.55),
+      0 0 40px rgba(38, 128, 144, 0.38),
+      0 20px 44px rgba(4, 10, 13, 0.58),
       inset 0 1px 0 rgba(255, 255, 255, 0.16);
     display: flex;
     align-items: center;
@@ -2219,20 +2233,21 @@
     mix-blend-mode: lighten;
   }
   .app-splash-icon-fallback {
-    width: 72px;
-    height: 72px;
+    width: 84px;
+    height: 84px;
     display: none;
   }
   .app-splash-wordmark {
-    height: 40px;
+    height: clamp(46px, 11vw, 54px);
     width: auto;
     color: #ffffff;
     display: block;
-    margin-top: 24px;
+    margin-top: 26px;
+    animation: splashPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
   }
   .app-splash-bar {
     margin-top: 24px;
-    width: 128px;
+    width: 152px;
     height: 4px;
     border-radius: 999px;
     background: #152b33;
@@ -2247,11 +2262,15 @@
   }
   .app-splash-sub {
     margin-top: 16px;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: #d2e4e8;
     letter-spacing: 0.02em;
     text-align: center;
+  }
+  @keyframes splashPop {
+    from { opacity: 0.65; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
   }
   @keyframes splashProgress {
     from { width: 18%; }
@@ -2259,6 +2278,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .app-splash { transition: opacity 0.12s ease; }
+    .app-splash-icon-stage,
+    .app-splash-wordmark { animation: none; }
     .app-splash-bar-fill { animation: none; width: 100%; }
   }
 </style>
@@ -2307,7 +2328,7 @@
 </div>
 
 <header>
-  <div class="header-brand">
+  <button type="button" class="header-brand" onclick="switchTab('title')" aria-label="ДіМій — На головну">
     <span class="header-app-icon-wrap">
       <img src="./icon.png.jpg" alt="ДіМій" class="header-app-icon" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
       <svg class="header-app-icon-fallback" viewBox="0 0 36 36" fill="none" aria-hidden="true">
@@ -2339,7 +2360,7 @@
       <path d="M57.6 5.45C58.25 6.3 58.7 7.1 58.7 7.9C58.7 8.6 58.2 9.05 57.6 9.05C57 9.05 56.5 8.6 56.5 7.9C56.5 7.1 56.95 6.3 57.6 5.45Z" fill="#fef9c3"/>
       <text x="63" y="27" fill="currentColor" font-family="Manrope, sans-serif" font-weight="800" font-size="26" letter-spacing="-0.03em">й</text>
     </svg>
-  </div>
+  </button>
 
   <div class="header-right">
     <button type="button" id="syncBadge" class="sync-badge" onclick="manualSync()" title="Статус синхронізації — натисніть для оновлення">
