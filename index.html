@@ -2388,11 +2388,11 @@
       </div>
       <div class="form-group">
         <label for="profAddress">Адреса об'єкта</label>
-        <input type="text" id="profAddress" disabled>
+        <input type="text" id="profAddress" placeholder="Напр.: м. Київ, вул. Соборна, 10, кв. 5" disabled>
       </div>
       <div class="form-group">
         <label for="profOwner">ПІБ власника рахунку</label>
-        <input type="text" id="profOwner" disabled>
+        <input type="text" id="profOwner" placeholder="Напр.: Іваненко Олена Петрівна" disabled>
       </div>
     </section>
 
@@ -2953,7 +2953,7 @@
       <input type="url" id="setScriptUrl" class="settings-url-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
       <div class="settings-btn-row">
         <button type="button" class="btn-settings-sm btn-modal-primary" onclick="saveScriptUrlSetting()">Зберегти</button>
-        <button type="button" class="btn-settings-sm btn-modal-outline" onclick="resetScriptUrlSetting()">За замовчуванням</button>
+        <button type="button" id="resetScriptUrlBtn" class="btn-settings-sm btn-modal-outline" onclick="resetScriptUrlSetting()">За замовчуванням</button>
       </div>
     </div>
 
@@ -3142,7 +3142,7 @@ try {
 
 /* ==================== DATA & SYNC ==================== */
 const APP_VERSION = "v16";
-const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzCFBq_hpjBfYZgT2y7ZwjdV_ugMjVqa-cCIhbqziUldThyjOUCpJp4vgEeniXVmw_5/exec";
+const DEFAULT_SCRIPT_URL = "";
 const STORAGE_KEY = "komunalka_cloud_v1";
 const SYNC_TOKEN_KEY = "dimiy_sync_token";
 const SCRIPT_URL_KEY = "dimiy_script_url";
@@ -3195,17 +3195,17 @@ function isInvalidTokenMessage(msg) {
 
 const DEFAULT_DATA = {
   profile: {
-    year: 2027,
-    address: "м. ЧЕРНІВЦІ, вул. Ірини Вільде буд. 4, кв. 7",
-    owner: "ДРИЩАН Наталія Іванівна"
+    year: new Date().getFullYear(),
+    address: "",
+    owner: ""
   },
   tariffs: [
-    { code: "light", name: "Електроенергія", style: "srv-light", rate: 4.32, account: "333077", hint: "з 30 по 3 число (Кабінет)", url: "https://my.soe.com.ua/" },
-    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 8.00, account: "400140728", hint: "з 1 по 5 число (Застосунок КУБ)", url: "https://my.gas.ua/" },
-    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 244.17, account: "1600182439", hint: "Фіксований щомісячний платіж", url: "" },
-    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 63.56, account: "4198", hint: "Щомісяця (Бот GKH.IN.UA)", url: "https://vodokanal.cv.ua/" },
-    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 36.58, account: "4198", hint: "Фіксована складова до води", url: "" },
-    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 299.99, account: "22600", hint: "Фіксований щомісячний платіж", url: "" }
+    { code: "light", name: "Електроенергія", style: "srv-light", rate: 0, account: "", hint: "Щомісячні показники лічильника", url: "" },
+    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 0, account: "", hint: "Щомісячні показники лічильника", url: "" },
+    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" },
+    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 0, account: "", hint: "Показники лічильника води", url: "" },
+    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 0, account: "", hint: "Фіксована складова до води", url: "" },
+    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" }
   ],
   months: [],
   pendingSync: false,
@@ -3458,6 +3458,16 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
 }
 
 async function pushToCloud(manual = false, deletedMonth = "") {
+  const activeScriptUrl = getScriptUrl();
+  if (!activeScriptUrl) {
+    setSyncStatus("offline", "Потрібен скрипт");
+    if (manual) {
+      openSettingsModal("setScriptUrl");
+      showToast("Вкажіть посилання на скрипт у Налаштуваннях");
+    }
+    return;
+  }
+
   if (!navigator.onLine) {
     appData.pendingSync = true;
     saveLocal();
@@ -3565,6 +3575,16 @@ async function pushToCloud(manual = false, deletedMonth = "") {
 }
 
 async function pullFromCloud(silent = false, isAuto = false) {
+  const activeScriptUrl = getScriptUrl();
+  if (!activeScriptUrl) {
+    setSyncStatus("offline", "Потрібен скрипт");
+    if (!silent) {
+      openSettingsModal("setScriptUrl");
+      showToast("Вкажіть посилання на скрипт у Налаштуваннях");
+    }
+    return;
+  }
+
   if (!navigator.onLine) {
     setSyncStatus("offline", "Офлайн режим");
     if (!silent) showToast("Немає підключення до інтернету");
@@ -3585,7 +3605,6 @@ async function pullFromCloud(silent = false, isAuto = false) {
   if (!isAuto) setCloudButtonsBusy(true, "pull");
   setSyncStatus("syncing", "Оновлення…");
 
-  const activeScriptUrl = getScriptUrl();
   const sep = activeScriptUrl.includes("?") ? "&" : "?";
   const pullUrl = activeScriptUrl + sep + "token=" + encodeURIComponent(syncToken);
 
@@ -3687,6 +3706,7 @@ async function pullFromCloud(silent = false, isAuto = false) {
 
 function autoSyncCheck(force = false) {
   if (!navigator.onLine) return;
+  if (!getScriptUrl()) return;
   if (!getSavedSyncToken()) return;
   if (isSyncInFlight) return;
   if (appData.pendingSync) {
@@ -3807,7 +3827,11 @@ function saveProfile() {
 function copyAccount(idx) {
   const inp = document.getElementById("t_acc_" + idx);
   if (!inp) return;
-  const val = inp.value;
+  const val = (inp.value || "").trim();
+  if (!val) {
+    showToast("Особовий рахунок ще не вказано");
+    return;
+  }
   const flashCopied = () => {
     showToast("Рахунок " + val + " скопійовано");
     const btn = document.getElementById("btn_copy_" + idx);
@@ -4052,7 +4076,7 @@ function renderTariffs() {
           <div style="min-width:0;">
             <label for="t_acc_${idx}">Особовий рахунок</label>
             <div class="ref-acc-wrap">
-              <input class="ref-acc-input" type="text" id="t_acc_${idx}" value="${escapeHtml(t.account)}" ${disabledAttr}>
+              <input class="ref-acc-input" type="text" id="t_acc_${idx}" value="${escapeHtml(t.account)}" placeholder="Особовий рахунок" ${disabledAttr}>
               <button type="button" class="btn-copy" id="btn_copy_${idx}" onclick="copyAccount(${idx})" aria-label="Копіювати особовий рахунок" title="Копіювати">${ICONS.copy}</button>
             </div>
           </div>
@@ -4067,7 +4091,7 @@ function renderTariffs() {
           <div style="min-width:0;">
             <label for="t_acc_${idx}">Особовий рахунок</label>
             <div class="ref-acc-wrap">
-              <input class="ref-acc-input" type="text" id="t_acc_${idx}" value="${escapeHtml(t.account)}" ${disabledAttr}>
+              <input class="ref-acc-input" type="text" id="t_acc_${idx}" value="${escapeHtml(t.account)}" placeholder="Особовий рахунок" ${disabledAttr}>
               <button type="button" class="btn-copy" id="btn_copy_${idx}" onclick="copyAccount(${idx})" aria-label="Копіювати особовий рахунок" title="Копіювати">${ICONS.copy}</button>
             </div>
           </div>
@@ -5168,7 +5192,7 @@ function exportCSV() {
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `komunalka_${appData.profile.year}.csv`;
+  a.download = `dimiy_${appData.profile.year}.csv`;
   a.click();
 }
 
@@ -5176,7 +5200,7 @@ function exportJSON() {
   const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `komunalka_backup_${appData.profile.year}.json`;
+  a.download = `dimiy_backup_${appData.profile.year}.json`;
   a.click();
 }
 
@@ -5315,6 +5339,10 @@ function openSettingsModal(focusId = "") {
   }
   if (urlInput) {
     urlInput.value = getScriptUrl();
+  }
+  const resetScriptBtn = document.getElementById("resetScriptUrlBtn");
+  if (resetScriptBtn) {
+    resetScriptBtn.textContent = DEFAULT_SCRIPT_URL ? "За замовчуванням" : "Очистити";
   }
   updateSyncTokenStatusHint();
   updateSheetLinkButton();
@@ -5492,7 +5520,7 @@ function resetScriptUrlSetting() {
   const urlInput = document.getElementById("setScriptUrl");
   if (urlInput) urlInput.value = DEFAULT_SCRIPT_URL;
   setConnTestStatus("", "");
-  showToast("Відновлено посилання за замовчуванням");
+  showToast(DEFAULT_SCRIPT_URL ? "Відновлено посилання за замовчуванням" : "Посилання на скрипт очищено");
 }
 
 async function resetLocalCacheAndData() {
@@ -6920,7 +6948,8 @@ if ("serviceWorker" in navigator) {
 }
 
 if (navigator.onLine) {
-  if (appData.pendingSync) pushToCloud(false);
+  if (!getScriptUrl()) setSyncStatus("online", "Локально");
+  else if (appData.pendingSync) pushToCloud(false);
   else if (getSavedSyncToken()) autoSyncCheck(true);
   else setSyncStatus("online", "Онлайн");
 } else {
