@@ -2535,8 +2535,7 @@
         <button type="button" id="cancelEditBtn" class="btn-pinned-cancel" style="display:none;" onclick="cancelMonthEdit()" aria-label="Скасувати редагування" title="Скасувати"></button>
         <button type="button" id="editLockedBtn" class="btn-pinned-soft" style="display:none;" onclick="unlockCurrentMonthEdit()"></button>
         <button type="button" id="saveMonthBtn" class="btn-pinned-primary" onclick="saveMonth()">Зберегти місяць</button>
-        <button type="button" id="generatePdfBtn" class="btn-pinned-cancel" onclick="generateReceiptPDF()" aria-label="Завантажити квитанцію PDF" title="Завантажити квитанцію PDF"></button>
-        <button type="button" id="sharePdfBtn" class="btn-pinned-cancel" onclick="shareReceiptPDF()" aria-label="Поділитися квитанцією PDF" title="Поділитися квитанцією PDF"></button>
+        <button type="button" id="generatePdfBtn" class="btn-pinned-cancel" onclick="shareReceiptPDF()" aria-label="Поділитися та надіслати квитанцію PDF" title="Поділитися та надіслати квитанцію PDF"></button>
       </div>
     </div>
 
@@ -3087,7 +3086,6 @@ function mountStaticIcons() {
     cancelEditBtn: ICONS.x,
     editLockedBtn: ICONS.pencil + '<span>Змінити</span>',
     generatePdfBtn: ICONS.fileText,
-    sharePdfBtn: ICONS.share,
     lightCameraBtn: ICONS.camera,
     gasCameraBtn: ICONS.camera,
     waterCameraBtn: ICONS.camera,
