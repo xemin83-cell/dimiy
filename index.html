@@ -3162,7 +3162,7 @@ try {
 
 /* ==================== DATA & SYNC ==================== */
 const APP_VERSION = "v16";
-const DEFAULT_SCRIPT_URL = "";
+const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzCFBq_hpjBfYZgT2y7ZwjdV_ugMjVqa-cCIhbqziUldThyjOUCpJp4vgEeniXVmw_5/exec";
 const STORAGE_KEY = "komunalka_cloud_v1";
 const SYNC_TOKEN_KEY = "dimiy_sync_token";
 const SCRIPT_URL_KEY = "dimiy_script_url";
@@ -3215,17 +3215,17 @@ function isInvalidTokenMessage(msg) {
 
 const DEFAULT_DATA = {
   profile: {
-    year: new Date().getFullYear(),
-    address: "",
-    owner: ""
+    year: 2027,
+    address: "м. ЧЕРНІВЦІ, вул. Ірини Вільде буд. 4, кв. 7",
+    owner: "ДРИЩАН Наталія Іванівна"
   },
   tariffs: [
-    { code: "light", name: "Електроенергія", style: "srv-light", rate: 0, account: "", hint: "Щомісячні показники лічильника", url: "" },
-    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 0, account: "", hint: "Щомісячні показники лічильника", url: "" },
-    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" },
-    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 0, account: "", hint: "Показники лічильника води", url: "" },
-    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 0, account: "", hint: "Фіксована складова до води", url: "" },
-    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" }
+    { code: "light", name: "Електроенергія", style: "srv-light", rate: 4.32, account: "333077", hint: "з 30 по 3 число (Кабінет)", url: "https://my.soe.com.ua/" },
+    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 8.00, account: "400140728", hint: "з 1 по 5 число (Застосунок КУБ)", url: "https://my.gas.ua/" },
+    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 244.17, account: "1600182439", hint: "Фіксований щомісячний платіж", url: "" },
+    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 63.56, account: "4198", hint: "Щомісяця (Бот GKH.IN.UA)", url: "https://vodokanal.cv.ua/" },
+    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 36.58, account: "4198", hint: "Фіксована складова до води", url: "" },
+    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 299.99, account: "22600", hint: "Фіксований щомісячний платіж", url: "" }
   ],
   months: [],
   pendingSync: false,
@@ -6528,9 +6528,48 @@ function fmtReceiptNum(v) {
 
 async function shareReceiptPDF(targetMonthIdx) {
   triggerHaptic("medium");
-  await generateReceiptPDF(targetMonthIdx);
-  showToast("Квитанцію готово до поширення");
+  if (typeof window.jspdf === "undefined" || !window.jspdf.jsPDF) {
+    showToast("Модуль PDF ще не завантажився");
+    return;
+  }
+  
+  try {
+    const editIdx = (typeof targetMonthIdx === "number" && targetMonthIdx >= 0)
+      ? targetMonthIdx
+      : parseInt(document.getElementById("editIndex").value, 10);
+    const mName = editIdx >= 0 && appData.months[editIdx] ? appData.months[editIdx].name : document.getElementById("mName").value;
+    const safePeriod = `${mName}_${appData.profile.year}`.replace(/\s+/g, "_");
+    const fileName = `Kvitantsia_${safePeriod}.pdf`;
+
+    // Генеруємо PDF в пам\u02bcяті
+    const c = recalc();
+    const totalVal = editIdx >= 0 && appData.months[editIdx] ? getVisibleMonthTotal(appData.months[editIdx]) : c.total;
+    
+    // Викликаємо генерацію та збереження PDF
+    await generateReceiptPDF(targetMonthIdx);
+    
+    const shareTitle = `Квитанція за ${mName} ${appData.profile.year} р.`;
+    const shareText = `«ДіМій» — розрахунок комунальних за ${mName} ${appData.profile.year}: разом до сплати ${totalVal.toFixed(2)} грн.`;
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      await navigator.share({
+        title: shareTitle,
+        text: shareText
+      });
+      triggerHaptic("success");
+      showToast("Поширено успішно!");
+    } else {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(`${shareTitle}\n${shareText}`).catch(() => {});
+      }
+      showToast("Квитанцію збережено, текст скопійовано!");
+    }
+  } catch (err) {
+    if (err && (err.name === "AbortError" || String(err).includes("AbortError"))) return;
+    showToast("Квитанцію збережено на пристрій");
+  }
 }
+
 
 async function generateReceiptPDF() {
   if (!window.jspdf || !window.jspdf.jsPDF) {
