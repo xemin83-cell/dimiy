@@ -304,6 +304,10 @@
     margin: 0 auto;
     padding: 12px 14px 16px;
   }
+  .container {
+    touch-action: pan-y;
+    overflow-x: clip;
+  }
   .container.is-payment-tab {
     padding-top: 0;
   }
@@ -313,9 +317,23 @@
     display: block;
     animation: tabFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .tab-content.active.slide-next {
+    animation: tabSlideNext 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tab-content.active.slide-prev {
+    animation: tabSlidePrev 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
   @keyframes tabFadeIn {
     from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes tabSlideNext {
+    from { opacity: 0; transform: translateX(26px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes tabSlidePrev {
+    from { opacity: 0; transform: translateX(-26px); }
+    to { opacity: 1; transform: translateX(0); }
   }
 
   /* ==================== CARDS & HEADERS ==================== */
@@ -3751,15 +3769,31 @@ function syncNavLabels() {
   });
 }
 
-function switchTab(tab, btn) {
+const TAB_ORDER = ["title", "months", "ref"];
+let currentTabKey = "title";
+
+function switchTab(tab, btn, slideDir = "") {
   const meta = TAB_META[tab] ? tab : "title";
-  document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+  const prevIdx = TAB_ORDER.indexOf(currentTabKey);
+  const nextIdx = TAB_ORDER.indexOf(meta);
+  const resolvedDir = slideDir || (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx
+    ? (nextIdx > prevIdx ? "next" : "prev")
+    : "");
+  currentTabKey = meta;
+
+  document.querySelectorAll(".tab-content").forEach(el => {
+    el.classList.remove("active", "slide-next", "slide-prev");
+  });
   document.querySelectorAll("nav button").forEach(el => {
     el.classList.remove("active");
     el.removeAttribute("aria-current");
   });
   const target = document.getElementById("tab-" + meta);
-  if (target) target.classList.add("active");
+  if (target) {
+    if (resolvedDir === "next") target.classList.add("slide-next");
+    else if (resolvedDir === "prev") target.classList.add("slide-prev");
+    target.classList.add("active");
+  }
   const activeBtn = btn || document.querySelector('nav button[data-tab="' + meta + '"]');
   if (activeBtn) {
     activeBtn.classList.add("active");
@@ -3773,6 +3807,67 @@ function switchTab(tab, btn) {
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+(function bindTabSwipeNavigation() {
+  const container = document.getElementById("appContainer");
+  if (!container) return;
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+  let tracking = false;
+
+  const isBlockedTarget = (el) => {
+    if (!el || typeof el.closest !== "function") return false;
+    return Boolean(el.closest("input, textarea, select, [contenteditable='true'], .mchart-grid, .modal-backdrop"));
+  };
+
+  const hasOpenOverlay = () => {
+    if (document.querySelector(".modal-backdrop.open")) return true;
+    const splash = document.getElementById("appSplash");
+    return Boolean(splash && !splash.classList.contains("is-hidden") && splash.style.display !== "none");
+  };
+
+  container.addEventListener("touchstart", (e) => {
+    if (!e.touches || e.touches.length !== 1 || hasOpenOverlay() || isBlockedTarget(e.target)) {
+      tracking = false;
+      return;
+    }
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    startTime = Date.now();
+    tracking = true;
+  }, { passive: true });
+
+  container.addEventListener("touchcancel", () => {
+    tracking = false;
+  }, { passive: true });
+
+  container.addEventListener("touchend", (e) => {
+    if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) {
+      tracking = false;
+      return;
+    }
+    tracking = false;
+    if (hasOpenOverlay()) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    const dt = Date.now() - startTime;
+
+    if (dt > 650) return;
+    if (Math.abs(dx) < 56) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.35) return;
+
+    const idx = TAB_ORDER.indexOf(currentTabKey);
+    if (idx < 0) return;
+    if (dx < 0 && idx < TAB_ORDER.length - 1) {
+      switchTab(TAB_ORDER[idx + 1], null, "next");
+    } else if (dx > 0 && idx > 0) {
+      switchTab(TAB_ORDER[idx - 1], null, "prev");
+    }
+  }, { passive: true });
+})();
 
 /* ==================== PROFILE ==================== */
 let isProfileEditing = false;
