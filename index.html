@@ -318,21 +318,21 @@
     animation: tabFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .tab-content.active.slide-next {
-    animation: tabSlideNext 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: tabSlideNext 0.14s cubic-bezier(0.2, 0.9, 0.35, 1);
   }
   .tab-content.active.slide-prev {
-    animation: tabSlidePrev 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: tabSlidePrev 0.14s cubic-bezier(0.2, 0.9, 0.35, 1);
   }
   @keyframes tabFadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
   }
   @keyframes tabSlideNext {
-    from { opacity: 0; transform: translateX(48px); }
+    from { opacity: 0; transform: translateX(28px); }
     to { opacity: 1; transform: translateX(0); }
   }
   @keyframes tabSlidePrev {
-    from { opacity: 0; transform: translateX(-48px); }
+    from { opacity: 0; transform: translateX(-28px); }
     to { opacity: 1; transform: translateX(0); }
   }
 
@@ -3907,7 +3907,7 @@ function switchTab(tab, btn, slideDir = "") {
     const absY = Math.abs(dy);
     const velocity = absX / dt;
 
-    const isSwipeValid = (absX >= 30 || (velocity >= 0.20 && absX >= 14)) && (absX > absY * 0.72) && dt < 800;
+    const isSwipeValid = (absX >= 20 || (velocity >= 0.15 && absX >= 10)) && (absX > absY * 0.65) && dt < 900;
     const idx = TAB_ORDER.indexOf(currentTabKey);
     let targetIdx = -1;
     if (isSwipeValid && idx >= 0) {
@@ -3919,34 +3919,25 @@ function switchTab(tab, btn, slideDir = "") {
     }
 
     if (activeTabEl) {
-      if (targetIdx !== -1) {
-        const outDir = dx < 0 ? -1 : 1;
-        activeTabEl.style.transition = "transform 0.16s cubic-bezier(0.4, 0, 1, 1), opacity 0.16s ease-out";
-        activeTabEl.style.transform = "translateX(" + (outDir * 75) + "px)";
-        activeTabEl.style.opacity = "0";
+      activeTabEl.style.transition = "";
+      activeTabEl.style.transform = "";
+      activeTabEl.style.opacity = "";
+    }
 
-        setTimeout(() => {
-          if (activeTabEl) {
-            activeTabEl.style.transition = "";
-            activeTabEl.style.transform = "";
-            activeTabEl.style.opacity = "";
-          }
-          switchTab(TAB_ORDER[targetIdx], null, outDir < 0 ? "next" : "prev");
-        }, 150);
-      } else {
-        activeTabEl.style.transition = "transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease";
-        activeTabEl.style.transform = "translateX(0)";
-        activeTabEl.style.opacity = "1";
-        setTimeout(() => {
-          if (activeTabEl) {
-            activeTabEl.style.transition = "";
-            activeTabEl.style.transform = "";
-            activeTabEl.style.opacity = "";
-          }
-        }, 260);
-      }
-    } else if (targetIdx !== -1) {
+    if (targetIdx !== -1) {
+      // Instant switch with zero delay
       switchTab(TAB_ORDER[targetIdx], null, dx < 0 ? "next" : "prev");
+    } else if (activeTabEl) {
+      activeTabEl.style.transition = "transform 0.15s cubic-bezier(0.2, 0.9, 0.35, 1), opacity 0.15s ease";
+      activeTabEl.style.transform = "translateX(0)";
+      activeTabEl.style.opacity = "1";
+      setTimeout(() => {
+        if (activeTabEl) {
+          activeTabEl.style.transition = "";
+          activeTabEl.style.transform = "";
+          activeTabEl.style.opacity = "";
+        }
+      }, 160);
     }
   }, { passive: true });
 })();
