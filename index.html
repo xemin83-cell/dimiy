@@ -20,6 +20,9 @@
 <!-- jsPDF для генерації PDF -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<!-- Google Identity Services для прямого хмарного бекапу через Google Drive API (appDataFolder) -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
     --primary: #185360;
@@ -976,7 +979,11 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
+  .local-tiles.local-tiles-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .local-tile {
+    position: relative;
     border-radius: var(--radius-ctrl);
     border: 1.5px solid;
     padding: 10px 6px;
@@ -987,6 +994,140 @@
     text-align: center;
     cursor: pointer;
     transition: transform 0.12s ease;
+  }
+  .btn-cloud-full {
+    width: 100%;
+    height: 46px;
+  }
+  .cloud-account-note {
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.35;
+  }
+  .json-dirty-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    background: #f59e0b;
+    color: #0c191f;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
+    line-height: 1.2;
+  }
+  .csv-report-hint {
+    font-size: 12px;
+    line-height: 1.42;
+    color: var(--muted);
+    margin: 0 0 11px;
+  }
+  .btn-csv-report {
+    width: 100%;
+    min-height: 54px;
+    border-radius: var(--radius-ctrl);
+    border: 1.5px solid;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .btn-csv-report:hover { filter: brightness(1.04); }
+  .btn-csv-report:active { transform: scale(0.985); }
+  .btn-csv-report svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .btn-csv-report-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .btn-csv-report .tile-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+  .btn-csv-report .tile-sub {
+    font-size: 11px;
+    color: #475569;
+    margin-top: 2px;
+    line-height: 1.25;
+  }
+  body.theme-dark .btn-csv-report .tile-title { color: #f1f5f9; }
+  body.theme-dark .btn-csv-report .tile-sub { color: #94a3b8; }
+
+  .gdrive-status-box {
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--surf-dis-border);
+    background: var(--surf-dis-bg);
+    padding: 10px 12px;
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .gdrive-status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .gdrive-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #94a3b8;
+  }
+  .gdrive-dot.is-connected {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  }
+  .gdrive-status-sub {
+    font-size: 11px;
+    color: var(--muted);
+    padding-left: 17px;
+    line-height: 1.35;
+  }
+  .ios-tip-box {
+    border-radius: var(--radius-ctrl);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.08);
+    padding: 10px 12px;
+    font-size: 11.5px;
+    line-height: 1.44;
+    color: var(--text);
+    margin-top: 6px;
+  }
+  body.theme-dark .ios-tip-box {
+    border-color: rgba(56, 189, 248, 0.32);
+    background: rgba(56, 189, 248, 0.09);
+  }
+  .ios-tip-box strong { font-weight: 700; }
+  .cloud-conflict-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cloud-conflict-actions .btn-modal {
+    width: 100%;
+    justify-content: center;
   }
   .local-tile:active { transform: scale(0.97); }
   .local-tile svg { width: 20px; height: 20px; margin-bottom: 5px; }
@@ -2521,6 +2662,21 @@
         <div id="customStatsContainer"></div>
       </div>
     </section>
+
+    <!-- Повний звіт у таблицю (.csv) — лише для перегляду та друку -->
+    <section class="card">
+      <div class="block-header">
+        <h2 class="block-title">Повний звіт у таблицю (.csv)</h2>
+      </div>
+      <p class="csv-report-hint">Таблиця створюється лише для перегляду та друку — її редагування не впливає на дані в застосунку.</p>
+      <button type="button" class="btn-csv-report tile-excel" onclick="exportCSV()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>
+        <div class="btn-csv-report-text">
+          <span class="tile-title">Excel (.csv) — повний звіт</span>
+          <span class="tile-sub">Профіль, усі тарифи й рахунки, 12 місяців та підсумок року</span>
+        </div>
+      </button>
+    </section>
   </div>
 
   <!-- ==================== ВКЛАДКА 2: ПЛАТІЖ ==================== -->
@@ -2773,39 +2929,49 @@
       </button>
     </section>
 
-    <!-- Синхронізація та копії (Локальні файли в початкових кольорах) -->
+    <!-- Синхронізація та копії (Google Drive appDataFolder + Локальні файли) -->
     <section class="card">
       <div class="block-header">
         <h2 class="block-title">Синхронізація та копії</h2>
       </div>
-      <div class="cloud-grid">
-        <button type="button" id="btnPullCloud" class="btn-cloud-primary" onclick="pullFromCloud(false)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8l-4-4"/><path d="m12 21 4-4"/><path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284"/></svg>
-          <span id="btnPullText">Оновити</span>
+
+      <!-- Стан: Google Диск ще не підключено -->
+      <div id="cloudConnectWrap">
+        <button type="button" id="btnConnectDrive" class="btn-cloud-primary btn-cloud-full" onclick="connectGoogleDrive()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          <span id="btnConnectDriveText">Підключити Google Диск (автобекап)</span>
         </button>
-        <button type="button" id="btnPushCloud" class="btn-cloud-secondary" onclick="pushToCloud(true)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
-          <span id="btnPushText">Зберегти</span>
-        </button>
+        <div class="cloud-account-note" id="cloudDisconnectedNote">Приватна папка застосунку на вашому Google Диску (автозбереження при змінах)</div>
+      </div>
+
+      <!-- Стан: Google Диск підключено -->
+      <div id="cloudActionsWrap" style="display:none;">
+        <div class="cloud-grid">
+          <button type="button" id="btnPullCloud" class="btn-cloud-primary" onclick="pullFromCloud(false)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8l-4-4"/><path d="m12 21 4-4"/><path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284"/></svg>
+            <span id="btnPullText">Оновити</span>
+          </button>
+          <button type="button" id="btnPushCloud" class="btn-cloud-secondary" onclick="pushToCloud(true)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
+            <span id="btnPushText">Зберегти</span>
+          </button>
+        </div>
+        <div class="cloud-account-note" id="cloudAccountNote">Google Диск підключено · автобекап увімкнено</div>
       </div>
 
       <div class="sync-divider">
         <div class="sync-section-label">Локальні файли</div>
-        <div class="local-tiles">
-          <button type="button" class="local-tile tile-excel" onclick="exportCSV()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>
-            <span class="tile-title">Excel</span>
-            <span class="tile-sub">.csv</span>
-          </button>
-          <button type="button" class="local-tile tile-backup" onclick="exportJSON()">
+        <div class="local-tiles local-tiles-2">
+          <button type="button" class="local-tile tile-backup" onclick="handleExportJsonClick()">
+            <span id="jsonDirtyDot" class="json-dirty-badge" style="display:none;" title="З'явилися нові зміни після останнього експорту .json">● Зміни</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
-            <span class="tile-title">Копія</span>
-            <span class="tile-sub">.json</span>
+            <span class="tile-title">Копія .json</span>
+            <span class="tile-sub" id="jsonBackupSub">Резервна база</span>
           </button>
           <button type="button" class="local-tile tile-restore" onclick="document.getElementById('importFile').click()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="m9 13 3-3 3 3"/></svg>
-            <span class="tile-title">Відновити</span>
-            <span class="tile-sub">з копії</span>
+            <span class="tile-title">Відновити з копії</span>
+            <span class="tile-sub">Імпорт .json</span>
           </button>
         </div>
         <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)">
@@ -2923,73 +3089,76 @@
       <button type="button" id="settingsCloseBtn" class="settings-close-btn" onclick="closeSettingsModal()" aria-label="Закрити"></button>
     </div>
 
-    <!-- 1. Найактуальніше: перевірка зв'язку та швидкий перехід -->
+    <!-- 1. Статус хмари Google Диск -->
     <div class="settings-section">
-      <div class="settings-section-label">Зв'язок із Google Таблицею</div>
-      <div class="settings-btn-row settings-quick-row" style="margin-top:6px;">
-        <button type="button" id="testConnBtn" class="btn-settings-sm btn-modal-primary" onclick="testCloudConnection()">
-          <span id="testConnBtnIco" style="display:inline-flex;"></span>
-          <span>Перевірити зв'язок</span>
+      <div class="settings-section-label">Хмарний бекап · Google Диск</div>
+      <div class="gdrive-status-box">
+        <div class="gdrive-status-row">
+          <span id="settingsDriveDot" class="gdrive-dot"></span>
+          <span id="settingsDriveStatusText">Не підключено</span>
+        </div>
+        <div id="settingsDriveSyncTime" class="gdrive-status-sub">Підключіть Google Диск для приватного автобекапу (файл dimiy_cloud_db.json у папці застосунку).</div>
+      </div>
+      <div style="margin-top:8px;">
+        <button type="button" id="settingsDriveActionBtn" class="btn-settings-danger-full btn-modal-primary" onclick="handleSettingsDriveAction()">
+          Підключити Google Диск
         </button>
-        <a id="openSheetLink" class="btn-settings-sm btn-modal-outline" href="#" target="_blank" rel="noopener noreferrer" onclick="handleOpenSheetClick(event)">
-          <span id="openSheetIco" style="display:inline-flex;"></span>
-          <span>Відкрити таблицю</span>
-        </a>
       </div>
-      <div id="connTestResult" class="conn-test-status" role="status" aria-live="polite"></div>
     </div>
 
-    <!-- 2. Пароль синхронізації -->
+    <!-- 2. Компактна пам'ятка для iPhone (Safari) -->
     <div class="settings-section">
-      <div class="settings-section-label">Пароль синхронізації</div>
-      <div class="settings-section-hint" id="syncTokenStatusHint"></div>
-      <div class="settings-input-row">
-        <input type="password" id="setSyncToken" placeholder="Введіть пароль синхронізації" autocomplete="off" spellcheck="false">
-        <button type="button" id="toggleSyncTokenBtn" class="btn-settings-eye" onclick="toggleSyncTokenVisibility()" aria-label="Показати або приховати пароль" title="Показати пароль"></button>
-      </div>
-      <div class="settings-btn-row">
-        <button type="button" class="btn-settings-sm btn-modal-primary" onclick="saveSyncTokenSetting()">Зберегти</button>
-        <button type="button" class="btn-settings-sm btn-modal-outline" onclick="clearSyncTokenSetting()">Скинути</button>
+      <div class="settings-section-label">Пам'ятка для iPhone (Safari)</div>
+      <div class="ios-tip-box">
+        Safari може очищати локальну пам'ять вкладки через <strong>7 днів</strong> бездіяльності. Щоб не втратити показники:<br>
+        • Додайте «ДіМій» на екран: <strong>Поділитися → На початковий екран</strong>.<br>
+        • Або увімкніть <strong>Google Диск (автобекап)</strong> вище.
       </div>
     </div>
 
-    <!-- 3. Пряме посилання на таблицю -->
-    <div class="settings-section">
-      <div class="settings-section-label">Посилання на Google Таблицю</div>
-      <div class="settings-section-hint">Щоб відкривати таблицю в один дотик кнопкою «Відкрити таблицю».</div>
-      <input type="url" id="setSheetUrl" class="settings-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off" spellcheck="false">
-      <div class="settings-btn-row">
-        <button type="button" class="btn-settings-sm btn-modal-primary" onclick="saveSheetUrlSetting()">Зберегти</button>
-        <button type="button" class="btn-settings-sm btn-modal-outline" onclick="clearSheetUrlSetting()">Очистити</button>
-      </div>
-    </div>
-
-    <!-- 4. Посилання на скрипт таблиці (змінюється рідко) -->
-    <div class="settings-section">
-      <div class="settings-section-label">Посилання на скрипт таблиці</div>
-      <div class="settings-section-hint">URL вебзастосунку Google Apps Script (починається з https://)</div>
-      <input type="url" id="setScriptUrl" class="settings-url-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
-      <div class="settings-btn-row">
-        <button type="button" class="btn-settings-sm btn-modal-primary" onclick="saveScriptUrlSetting()">Зберегти</button>
-        <button type="button" id="resetScriptUrlBtn" class="btn-settings-sm btn-modal-outline" onclick="resetScriptUrlSetting()">За замовчуванням</button>
-      </div>
-    </div>
-
-    <!-- 5. Рідкісна дія: скидання локальних даних -->
+    <!-- 3. Скидання локального кешу та даних -->
     <div class="settings-section">
       <div class="settings-section-label">Локальний кеш і дані</div>
-      <div class="settings-section-hint">Видалить збережені дані та кеш лише на цьому пристрої. Google Таблиця залишиться без змін.</div>
+      <div class="settings-section-hint">Видалить збережені дані лише на цьому пристрої. Хмарна копія на Google Диску залишиться без змін.</div>
       <button type="button" id="resetLocalBtn" class="btn-settings-danger-full btn-modal-danger" onclick="resetLocalCacheAndData()">
         <span id="resetLocalBtnIco" style="display:inline-flex;"></span>
         <span>Скинути локальний кеш / дані</span>
       </button>
     </div>
 
-    <!-- 6. Версія та остання синхронізація -->
+    <!-- 4. Версія та остання синхронізація -->
     <div class="settings-footer">
-      <span id="settingsVersionLabel">Версія v16</span>
+      <span id="settingsVersionLabel">Версія v2.0 (Cloud)</span>
       <span id="settingsLastSyncLabel">Синхр.: ще не було</span>
     </div>
+  </div>
+</div>
+
+<!-- Модальне вікно конфлікту при першому підключенні Google Диску -->
+<div id="cloudConflictModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cloudConflictTitle" style="z-index:330;">
+  <div class="modal-dialog">
+    <div id="cloudConflictTitle" class="modal-title">Знайдено хмарну копію</div>
+    <div id="cloudConflictBody" class="modal-body"></div>
+    <div class="cloud-conflict-actions">
+      <button type="button" id="cloudConflictLoadBtn" class="btn-modal btn-modal-primary">Завантажити з хмари</button>
+      <button type="button" id="cloudConflictReplaceBtn" class="btn-modal btn-modal-danger">Замінити поточними даними</button>
+      <button type="button" id="cloudConflictCancelBtn" class="btn-modal btn-modal-outline">Скасувати</button>
+    </div>
+  </div>
+</div>
+
+<!-- Одноразова підказка для власників iPhone (Safari у вкладці браузера) -->
+<div id="iosSafariTipModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="iosTipTitle" style="z-index:325;">
+  <div class="modal-dialog">
+    <div id="iosTipTitle" class="modal-title">Порада для iPhone (Safari)</div>
+    <div class="modal-body" style="white-space:normal;">
+      <p style="margin:0 0 8px;">У звичайній вкладці Safari система може автоматично очищати локальні дані застосунку через <strong>7 днів</strong>.</p>
+      <div class="ios-tip-box" style="margin-top:0;">
+        • Натисніть <strong>Поділитися → На початковий екран</strong>, щоб встановити «ДіМій» як повноцінний застосунок.<br>
+        • Або увімкніть <strong>Google Диск (автобекап)</strong> у вкладці «Дані».
+      </div>
+    </div>
+    <button type="button" class="btn-modal btn-modal-primary" style="width:100%;" onclick="closeIosSafariTip()">Зрозуміло</button>
   </div>
 </div>
 
@@ -3075,9 +3244,6 @@ function mountStaticIcons() {
     settingsBtn: ICONS.settings,
     settingsCloseBtn: ICONS.x,
     servicesVisCloseBtn: ICONS.x,
-    toggleSyncTokenBtn: ICONS.eye,
-    testConnBtnIco: ICONS.refresh,
-    openSheetIco: ICONS.extLink,
     resetLocalBtnIco: ICONS.trash,
     manageServicesBtn: ICONS.sliders + '<span>Послуги</span><span class="srv-filter-badge" id="manageServicesBadge">0</span>',
     introCopyIco: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>'
@@ -3172,72 +3338,70 @@ try {
   applyTheme("dark");
 }
 
-/* ==================== DATA & SYNC ==================== */
-const APP_VERSION = "v16";
-const DEFAULT_SCRIPT_URL = "";
+/* ==================== DATA & GOOGLE DRIVE CLOUD SYNC ==================== */
+const APP_VERSION = "v2.0 (Cloud)";
+const GOOGLE_CLIENT_ID = "628317614909-cmuqoa2g1nlnv8t4fg9dlt6pnn40b8rp.apps.googleusercontent.com";
+const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+const CLOUD_DB_FILENAME = "dimiy_cloud_db.json";
+
 const STORAGE_KEY = "komunalka_cloud_v1";
-const SYNC_TOKEN_KEY = "dimiy_sync_token";
-const SCRIPT_URL_KEY = "dimiy_script_url";
-const SHEET_URL_KEY = "dimiy_sheet_url";
+const GDRIVE_CONNECTED_KEY = "dimiy_gdrive_connected";
+const GDRIVE_ACCOUNT_KEY = "dimiy_gdrive_account";
+const GDRIVE_FILE_ID_KEY = "dimiy_gdrive_file_id";
+const JSON_WARNING_KEY = "dimiy_json_warning_accepted";
+const JSON_EXPORTED_SIG_KEY = "dimiy_json_exported_sig";
+const IOS_TIP_SHOWN_KEY = "dimiy_ios_safari_tip_shown";
 
-function getScriptUrl() {
+// OAuth access token зберігається виключно в оперативній пам'яті (не в localStorage!)
+let driveAccessToken = null;
+let driveTokenExpiresAt = 0;
+let tokenClient = null;
+let tokenRequestQueue = [];
+let autoSaveDebounceTimer = null;
+
+function isDriveConnected() {
+  try { return localStorage.getItem(GDRIVE_CONNECTED_KEY) === "1"; } catch (e) { return false; }
+}
+function setDriveConnectedMeta(connected, accountLabel) {
   try {
-    const saved = (localStorage.getItem(SCRIPT_URL_KEY) || "").trim();
-    if (saved && /^https:\/\/\S+/i.test(saved)) return saved;
+    if (connected) {
+      localStorage.setItem(GDRIVE_CONNECTED_KEY, "1");
+      if (accountLabel !== undefined && accountLabel !== null && accountLabel !== "") {
+        localStorage.setItem(GDRIVE_ACCOUNT_KEY, String(accountLabel));
+      }
+    } else {
+      localStorage.removeItem(GDRIVE_CONNECTED_KEY);
+      localStorage.removeItem(GDRIVE_ACCOUNT_KEY);
+      localStorage.removeItem(GDRIVE_FILE_ID_KEY);
+    }
   } catch (e) {}
-  return DEFAULT_SCRIPT_URL;
 }
-
-function getSheetUrl() {
+function getDriveAccountLabel() {
+  try { return (localStorage.getItem(GDRIVE_ACCOUNT_KEY) || "").trim(); } catch (e) { return ""; }
+}
+function getCachedDriveFileId() {
+  try { return (localStorage.getItem(GDRIVE_FILE_ID_KEY) || "").trim(); } catch (e) { return ""; }
+}
+function setCachedDriveFileId(id) {
   try {
-    const saved = (localStorage.getItem(SHEET_URL_KEY) || "").trim();
-    if (saved && /^https:\/\/\S+/i.test(saved)) return saved;
+    if (id) localStorage.setItem(GDRIVE_FILE_ID_KEY, String(id));
+    else localStorage.removeItem(GDRIVE_FILE_ID_KEY);
   } catch (e) {}
-  return "";
-}
-
-function getSavedSyncToken() {
-  try {
-    return (localStorage.getItem(SYNC_TOKEN_KEY) || "").trim();
-  } catch (e) {
-    return "";
-  }
-}
-
-function getSyncToken(openSettingsIfMissing = true) {
-  const token = getSavedSyncToken();
-  if (!token && openSettingsIfMissing) {
-    openSettingsModal("setSyncToken");
-    showToast("Введіть пароль синхронізації у Налаштуваннях");
-  }
-  return token;
-}
-
-function isInvalidTokenMessage(msg) {
-  const s = String(msg || "").toLowerCase();
-  return s.includes("невірний пароль") ||
-    s.includes("неправильний пароль") ||
-    s.includes("пароль") ||
-    s.includes("token") ||
-    s.includes("токен") ||
-    s.includes("unauthorized") ||
-    s.includes("access denied") ||
-    s.includes("доступ заборонено");
 }
 
 const DEFAULT_DATA = {
   profile: {
-    year: new Date().getFullYear(),
-    address: "",
-    owner: ""
+    year: 2027,
+    address: "м. ЧЕРНІВЦІ, вул. Ірини Вільде буд. 4, кв. 7",
+    owner: "ДРИЩАН Наталія Іванівна"
   },
   tariffs: [
-    { code: "light", name: "Електроенергія", style: "srv-light", rate: 0, account: "", hint: "Щомісячні показники лічильника", url: "" },
-    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 0, account: "", hint: "Щомісячні показники лічильника", url: "" },
-    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" },
-    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 0, account: "", hint: "Показники лічильника води", url: "" },
-    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 0, account: "", hint: "Фіксована складова до води", url: "" },
-    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" }
+    { code: "light", name: "Електроенергія", style: "srv-light", rate: 4.32, account: "333077", hint: "з 30 по 3 число (Кабінет)", url: "https://my.soe.com.ua/" },
+    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 8.00, account: "400140728", hint: "з 1 по 5 число (Застосунок КУБ)", url: "https://my.gas.ua/" },
+    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 244.17, account: "1600182439", hint: "Фіксований щомісячний платіж", url: "" },
+    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 63.56, account: "4198", hint: "Щомісяця (Бот GKH.IN.UA)", url: "https://vodokanal.cv.ua/" },
+    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 36.58, account: "4198", hint: "Фіксована складова до води", url: "" },
+    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 299.99, account: "22600", hint: "Фіксований щомісячний платіж", url: "" }
   ],
   months: [],
   pendingSync: false,
@@ -3422,12 +3586,52 @@ function setSyncStatus(state, text, updateTime = false) {
 function setCloudButtonsBusy(busy, activeAction) {
   const pullBtn = document.getElementById("btnPullCloud");
   const pushBtn = document.getElementById("btnPushCloud");
+  const connBtn = document.getElementById("btnConnectDrive");
   const pullTxt = document.getElementById("btnPullText");
   const pushTxt = document.getElementById("btnPushText");
+  const connTxt = document.getElementById("btnConnectDriveText");
   if (pullBtn) pullBtn.disabled = busy;
   if (pushBtn) pushBtn.disabled = busy;
+  if (connBtn) connBtn.disabled = busy;
   if (pullTxt) pullTxt.textContent = (busy && activeAction === "pull") ? "Оновлення…" : "Оновити";
   if (pushTxt) pushTxt.textContent = (busy && activeAction === "push") ? "Збереження…" : "Зберегти";
+  if (connTxt) connTxt.textContent = (busy && activeAction === "connect") ? "Підключення…" : "Підключити Google Диск (автобекап)";
+}
+
+function updateCloudUI() {
+  const connected = isDriveConnected();
+  const connWrap = document.getElementById("cloudConnectWrap");
+  const actionsWrap = document.getElementById("cloudActionsWrap");
+  const accNote = document.getElementById("cloudAccountNote");
+  const accountLabel = getDriveAccountLabel();
+
+  if (connWrap) connWrap.style.display = connected ? "none" : "block";
+  if (actionsWrap) actionsWrap.style.display = connected ? "block" : "none";
+  if (accNote) {
+    const syncPart = appData && appData.lastSyncAt ? ` · ост. синхр. ${appData.lastSyncAt}` : "";
+    accNote.textContent = accountLabel
+      ? `Підключено: ${accountLabel}${syncPart}`
+      : `Google Диск підключено · автобекап увімкнено${syncPart}`;
+  }
+  updateSettingsDriveUI();
+  updateSettingsFooter();
+}
+
+function updateJsonDirtyIndicator() {
+  const dot = document.getElementById("jsonDirtyDot");
+  const sub = document.getElementById("jsonBackupSub");
+  if (!dot && !sub) return;
+  let lastSig = "";
+  try { lastSig = localStorage.getItem(JSON_EXPORTED_SIG_KEY) || ""; } catch (e) {}
+  const currSig = computeDataSignature(appData);
+  const hasData = (Array.isArray(appData.months) && appData.months.length > 0) || Boolean(appData.profile && (appData.profile.owner || appData.profile.address));
+  const isDirty = Boolean(lastSig ? (currSig !== lastSig) : false);
+  if (dot) dot.style.display = isDirty ? "inline-flex" : "none";
+  if (sub) {
+    if (isDirty) sub.textContent = "Є незбережені зміни";
+    else if (lastSig) sub.textContent = "Актуальна копія";
+    else sub.textContent = hasData ? "Ще не експортовано" : "Резервна база";
+  }
 }
 
 function saveLocal(markChanged = false) {
@@ -3438,6 +3642,19 @@ function saveLocal(markChanged = false) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
   } catch (e) {}
+  updateJsonDirtyIndicator();
+  if (markChanged && isDriveConnected() && navigator.onLine) {
+    scheduleCloudAutoSave();
+  }
+}
+
+function scheduleCloudAutoSave() {
+  clearTimeout(autoSaveDebounceTimer);
+  autoSaveDebounceTimer = setTimeout(() => {
+    if (isDriveConnected() && navigator.onLine && appData.pendingSync && !isSyncInFlight) {
+      pushToCloud(false);
+    }
+  }, 1500);
 }
 
 let isSyncInFlight = false;
@@ -3448,6 +3665,22 @@ function parseIsoTs(val) {
   if (!val) return 0;
   const n = typeof val === "number" ? val : Date.parse(String(val));
   return Number.isFinite(n) ? n : 0;
+}
+
+function formatCloudDate(isoStr) {
+  const ts = parseIsoTs(isoStr);
+  if (!ts) return "невідомої дати";
+  try {
+    return new Date(ts).toLocaleString("uk-UA", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  } catch (_) {
+    return String(isoStr).slice(0, 16).replace("T", " ");
+  }
 }
 
 function computeDataSignature(data) {
@@ -3489,29 +3722,383 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
   }
 }
 
-async function pushToCloud(manual = false, deletedMonth = "") {
-  const activeScriptUrl = getScriptUrl();
-  if (!activeScriptUrl) {
-    setSyncStatus("offline", "Потрібен скрипт");
+/* ==================== GOOGLE IDENTITY SERVICES (OAuth2 Token Client) ==================== */
+function ensureGisLoaded(timeoutMs = 8000) {
+  if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const check = () => {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+        resolve();
+      } else if (Date.now() - started >= timeoutMs) {
+        reject(new Error("Не вдалося завантажити Google Identity Services"));
+      } else {
+        setTimeout(check, 120);
+      }
+    };
+    check();
+  });
+}
+
+function initGoogleTokenClient() {
+  if (tokenClient) return tokenClient;
+  if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) return null;
+  tokenClient = window.google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: GOOGLE_DRIVE_SCOPE,
+    callback: (resp) => {
+      const waiters = tokenRequestQueue.splice(0, tokenRequestQueue.length);
+      if (resp && resp.error) {
+        const err = new Error(resp.error_description || resp.error || "Помилка авторизації Google");
+        err.oauthError = resp.error;
+        waiters.forEach(w => w.reject(err));
+        return;
+      }
+      if (!resp || !resp.access_token) {
+        const err = new Error("Не отримано токен доступу");
+        waiters.forEach(w => w.reject(err));
+        return;
+      }
+      driveAccessToken = resp.access_token;
+      const expiresSec = Number(resp.expires_in) || 3600;
+      driveTokenExpiresAt = Date.now() + expiresSec * 1000;
+      waiters.forEach(w => w.resolve(driveAccessToken));
+    },
+    error_callback: (errResp) => {
+      const waiters = tokenRequestQueue.splice(0, tokenRequestQueue.length);
+      const err = new Error((errResp && (errResp.message || errResp.type)) || "Вікно авторизації закрито або заблоковано");
+      err.oauthError = errResp && errResp.type ? errResp.type : "popup_error";
+      waiters.forEach(w => w.reject(err));
+    }
+  });
+  return tokenClient;
+}
+
+async function requestDriveAccessToken(promptMode = "") {
+  await ensureGisLoaded();
+  const client = initGoogleTokenClient();
+  if (!client) throw new Error("Google авторизація ще ініціалізується");
+  return new Promise((resolve, reject) => {
+    tokenRequestQueue.push({ resolve, reject });
+    try {
+      client.requestAccessToken({ prompt: promptMode });
+    } catch (err) {
+      tokenRequestQueue.pop();
+      reject(err);
+    }
+  });
+}
+
+async function getValidDriveToken({ interactive = false, promptMode = "" } = {}) {
+  const isFresh = driveAccessToken && Date.now() < (driveTokenExpiresAt - 60000);
+  if (isFresh) return driveAccessToken;
+  try {
+    return await requestDriveAccessToken(promptMode || "");
+  } catch (err) {
+    if (interactive && promptMode === "") {
+      return await requestDriveAccessToken("select_account");
+    }
+    throw err;
+  }
+}
+
+async function driveFetch(url, options = {}, { interactive = false, allowRetry = true, timeoutMs = 25000 } = {}) {
+  const token = await getValidDriveToken({ interactive });
+  const headers = {
+    ...(options.headers || {}),
+    Authorization: "Bearer " + token
+  };
+  const res = await fetchWithTimeout(url, { ...options, headers }, timeoutMs);
+  if (res.status === 401 && allowRetry) {
+    // Токен прострочений — автоматично оновлюємо через prompt: '' та повторюємо запит
+    driveAccessToken = null;
+    driveTokenExpiresAt = 0;
+    const freshToken = await requestDriveAccessToken("");
+    const retryHeaders = {
+      ...(options.headers || {}),
+      Authorization: "Bearer " + freshToken
+    };
+    return await fetchWithTimeout(url, { ...options, headers: retryHeaders }, timeoutMs);
+  }
+  return res;
+}
+
+async function fetchDriveAccountInfo() {
+  try {
+    const res = await driveFetch(
+      "https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)",
+      {},
+      { interactive: false, allowRetry: true, timeoutMs: 12000 }
+    );
+    if (!res.ok) return "";
+    const json = await res.json();
+    const u = json && json.user;
+    if (u && u.emailAddress) return String(u.emailAddress);
+    if (u && u.displayName) return String(u.displayName);
+  } catch (_) {}
+  return "";
+}
+
+async function findCloudDbFile(interactive = false) {
+  const q = encodeURIComponent(`name='${CLOUD_DB_FILENAME}' and trashed=false`);
+  const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime,size)&pageSize=5&orderBy=modifiedTime%20desc`;
+  const res = await driveFetch(url, {}, { interactive, allowRetry: true });
+  if (!res.ok) throw new Error("Drive list HTTP " + res.status);
+  const data = await res.json();
+  if (data && Array.isArray(data.files) && data.files.length > 0) {
+    const file = data.files[0];
+    setCachedDriveFileId(file.id);
+    return file;
+  }
+  setCachedDriveFileId("");
+  return null;
+}
+
+async function downloadCloudDbFile(fileId, interactive = false) {
+  const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`;
+  const res = await driveFetch(url, {}, { interactive, allowRetry: true });
+  if (res.status === 404) {
+    setCachedDriveFileId("");
+    return null;
+  }
+  if (!res.ok) throw new Error("Drive download HTTP " + res.status);
+  return await res.json();
+}
+
+async function uploadCloudDbFile(payloadObj, existingFileId = "", interactive = false) {
+  const jsonText = JSON.stringify(payloadObj);
+  let fileId = existingFileId || getCachedDriveFileId();
+
+  if (fileId) {
+    const patchUrl = `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,modifiedTime`;
+    const res = await driveFetch(patchUrl, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json; charset=UTF-8" },
+      body: jsonText
+    }, { interactive, allowRetry: true });
+    if (res.ok) {
+      const meta = await res.json();
+      if (meta && meta.id) setCachedDriveFileId(meta.id);
+      return meta;
+    }
+    if (res.status !== 404) {
+      throw new Error("Drive update HTTP " + res.status);
+    }
+    // Якщо файл був видалений у хмарі — створюємо новий
+    setCachedDriveFileId("");
+    fileId = "";
+  }
+
+  const boundary = "dimiy_boundary_" + Date.now();
+  const metadata = JSON.stringify({
+    name: CLOUD_DB_FILENAME,
+    mimeType: "application/json",
+    parents: ["appDataFolder"]
+  });
+  const multipartBody =
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `${metadata}\r\n` +
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `${jsonText}\r\n` +
+    `--${boundary}--`;
+
+  const createUrl = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime";
+  const res = await driveFetch(createUrl, {
+    method: "POST",
+    headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+    body: multipartBody
+  }, { interactive, allowRetry: true });
+  if (!res.ok) throw new Error("Drive create HTTP " + res.status);
+  const meta = await res.json();
+  if (meta && meta.id) setCachedDriveFileId(meta.id);
+  return meta;
+}
+
+function buildCloudPayload() {
+  return {
+    app: "ДіМій",
+    version: APP_VERSION,
+    updatedAt: appData.updatedAt || new Date().toISOString(),
+    profile: appData.profile,
+    tariffs: appData.tariffs,
+    months: appData.months
+  };
+}
+
+function applyCloudData(data) {
+  if (!data || typeof data !== "object") return;
+  const nextProfile = (data.profile && typeof data.profile === "object")
+    ? {
+        year: data.profile.year || appData.profile.year,
+        address: data.profile.address !== undefined ? data.profile.address : appData.profile.address,
+        owner: data.profile.owner !== undefined ? data.profile.owner : appData.profile.owner
+      }
+    : appData.profile;
+  const nextTariffs = (Array.isArray(data.tariffs) && data.tariffs.length > 0)
+    ? normalizeTariffNames(data.tariffs)
+    : appData.tariffs;
+  const nextMonths = Array.isArray(data.months) ? data.months : appData.months;
+
+  appData.profile = nextProfile;
+  appData.tariffs = nextTariffs;
+  appData.months = nextMonths;
+  if (data.updatedAt) appData.updatedAt = String(data.updatedAt);
+  appData.pendingSync = false;
+  saveLocal(false);
+  renderAll();
+}
+
+function showCloudConflictDialog(cloudDateLabel, cloudMonthsCount, localMonthsCount) {
+  return new Promise(resolve => {
+    const modal = document.getElementById("cloudConflictModal");
+    const bodyEl = document.getElementById("cloudConflictBody");
+    const loadBtn = document.getElementById("cloudConflictLoadBtn");
+    const replaceBtn = document.getElementById("cloudConflictReplaceBtn");
+    const cancelBtn = document.getElementById("cloudConflictCancelBtn");
+    if (!modal) { resolve("cancel"); return; }
+
+    bodyEl.textContent =
+      `Знайдено хмарну копію від ${cloudDateLabel}.\n\n` +
+      `У хмарі записів: ${cloudMonthsCount} · На цьому пристрої: ${localMonthsCount}\n\n` +
+      `Завантажити з хмари чи замінити поточними даними?`;
+
+    modal.classList.add("open");
+
+    const close = (choice) => {
+      modal.classList.remove("open");
+      loadBtn.removeEventListener("click", onLoad);
+      replaceBtn.removeEventListener("click", onReplace);
+      cancelBtn.removeEventListener("click", onCancel);
+      modal.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      resolve(choice);
+    };
+    const onLoad = () => close("load");
+    const onReplace = () => close("replace");
+    const onCancel = () => close("cancel");
+    const onBackdrop = (e) => { if (e.target === modal) close("cancel"); };
+    const onKey = (e) => { if (e.key === "Escape") close("cancel"); };
+
+    loadBtn.addEventListener("click", onLoad);
+    replaceBtn.addEventListener("click", onReplace);
+    cancelBtn.addEventListener("click", onCancel);
+    modal.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+  });
+}
+
+async function connectGoogleDrive() {
+  triggerHaptic("light");
+  if (!navigator.onLine) {
+    showToast("Потрібне підключення до інтернету");
+    return;
+  }
+  if (isSyncInFlight) return;
+  isSyncInFlight = true;
+  setCloudButtonsBusy(true, "connect");
+  setSyncStatus("syncing", "Підключення…");
+
+  try {
+    // Перший інтерактивний вхід — дозволяємо вибір акаунта Google
+    await getValidDriveToken({ interactive: true, promptMode: "select_account" });
+    const accountLabel = await fetchDriveAccountInfo();
+    const existing = await findCloudDbFile(true);
+
+    if (existing && existing.id) {
+      const cloudData = await downloadCloudDbFile(existing.id, true);
+      const cloudDateStr = formatCloudDate((cloudData && cloudData.updatedAt) || existing.modifiedTime);
+      const cloudMonthsCount = Array.isArray(cloudData && cloudData.months) ? cloudData.months.length : 0;
+      const localMonthsCount = Array.isArray(appData.months) ? appData.months.length : 0;
+
+      const choice = await showCloudConflictDialog(cloudDateStr, cloudMonthsCount, localMonthsCount);
+      if (choice === "cancel") {
+        setSyncStatus(navigator.onLine ? "online" : "offline", "Локально");
+        showToast("Підключення скасовано — дані не змінено");
+        return;
+      }
+
+      setDriveConnectedMeta(true, accountLabel || "Google Диск");
+      if (choice === "load" && cloudData) {
+        applyCloudData(cloudData);
+        lastAutoPullAt = Date.now();
+        setSyncStatus("online", "Завантажено", true);
+        triggerHaptic("success");
+        showToast("Дані завантажено з Google Диску!");
+      } else {
+        appData.updatedAt = new Date().toISOString();
+        await uploadCloudDbFile(buildCloudPayload(), existing.id, true);
+        appData.pendingSync = false;
+        lastAutoPullAt = Date.now();
+        setSyncStatus("online", "Збережено", true);
+        triggerHaptic("success");
+        showToast("Хмарну копію замінено поточними даними!");
+      }
+    } else {
+      setDriveConnectedMeta(true, accountLabel || "Google Диск");
+      appData.updatedAt = appData.updatedAt || new Date().toISOString();
+      await uploadCloudDbFile(buildCloudPayload(), "", true);
+      appData.pendingSync = false;
+      lastAutoPullAt = Date.now();
+      setSyncStatus("online", "Підключено", true);
+      triggerHaptic("success");
+      showToast("Google Диск підключено! Створено першу копію.");
+    }
+    updateCloudUI();
+  } catch (err) {
+    console.warn("connectGoogleDrive failed:", err);
+    setSyncStatus("offline", "Не підключено");
+    if (err && err.oauthError === "popup_closed") {
+      showToast("Авторизацію скасовано");
+    } else {
+      showToast("Не вдалося підключити Google Диск");
+    }
+  } finally {
+    isSyncInFlight = false;
+    setCloudButtonsBusy(false, "");
+    updateCloudUI();
+  }
+}
+
+async function disconnectGoogleDrive() {
+  const ok = await showConfirmDialog({
+    title: "Відключити Google Диск?",
+    message: "Автоматичний бекап на цьому пристрої буде вимкнено.\n\nХмарна копія на Google Диску та локальні дані на пристрої залишаться без змін.",
+    okText: "Відключити",
+    danger: false
+  });
+  if (!ok) return;
+  try {
+    if (driveAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+      window.google.accounts.oauth2.revoke(driveAccessToken, () => {});
+    }
+  } catch (_) {}
+  driveAccessToken = null;
+  driveTokenExpiresAt = 0;
+  setDriveConnectedMeta(false);
+  updateCloudUI();
+  setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Локально" : "Офлайн режим");
+  showToast("Google Диск відключено");
+}
+
+async function pushToCloud(manual = false) {
+  if (!isDriveConnected()) {
     if (manual) {
-      openSettingsModal("setScriptUrl");
-      showToast("Вкажіть посилання на скрипт у Налаштуваннях");
+      await connectGoogleDrive();
+    } else {
+      setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Локально" : "Офлайн");
     }
     return;
   }
 
   if (!navigator.onLine) {
     appData.pendingSync = true;
-    saveLocal();
+    saveLocal(false);
     setSyncStatus("offline", "Офлайн (в черзі)");
     if (manual) showToast("Немає інтернету. Дані збережено локально.");
-    return;
-  }
-
-  const syncToken = getSyncToken(manual);
-  if (!syncToken) {
-    setSyncStatus("offline", "Потрібен пароль");
-    if (manual) showToast("Синхронізацію скасовано: не введено пароль");
     return;
   }
 
@@ -3521,112 +4108,50 @@ async function pushToCloud(manual = false, deletedMonth = "") {
   }
 
   isSyncInFlight = true;
-  setCloudButtonsBusy(true, "push");
+  if (manual) setCloudButtonsBusy(true, "push");
   setSyncStatus("syncing", "Збереження…");
 
   if (!appData.updatedAt) {
     appData.updatedAt = new Date().toISOString();
-    saveLocal();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
   }
 
-  const payload = JSON.stringify({
-    action: deletedMonth ? "sync_with_delete" : "sync",
-    deletedMonth: deletedMonth || "",
-    token: syncToken,
-    updatedAt: appData.updatedAt,
-    profile: appData.profile,
-    tariffs: appData.tariffs,
-    months: appData.months
-  });
-
-  const maxAttempts = 2;
-  let lastErr = null;
-
   try {
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        const res = await fetchWithTimeout(
-          getScriptUrl(),
-          {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: payload
-          },
-          25000
-        );
-
-        if (!res.ok) throw new Error("HTTP " + res.status);
-
-        let serverOk = true;
-        let serverMsg = "";
-        let isAuthErr = false;
-        try {
-          const result = await res.json();
-          if (result && (result.status === "error" || result.ok === false)) {
-            serverOk = false;
-            serverMsg = result.message || result.error || "";
-            if (result.status === "error" && isInvalidTokenMessage(serverMsg)) {
-              isAuthErr = true;
-            }
-          }
-        } catch (_) {}
-        if (isAuthErr) {
-          try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch (_) {}
-          appData.pendingSync = true;
-          saveLocal();
-          setSyncStatus("offline", "Невірний пароль");
-          showToast(serverMsg || "Невірний пароль синхронізації. Спробуйте ще раз.");
-          return;
-        }
-        if (!serverOk) throw new Error(serverMsg ? ("Server: " + serverMsg) : "Server returned error status");
-
-        appData.pendingSync = false;
-        lastAutoPullAt = Date.now();
-        setSyncStatus("online", "Збережено", true);
-        if (manual) showToast("Успішно збережено в Google Таблицю!");
-        return;
-      } catch (err) {
-        lastErr = err;
-        if (attempt < maxAttempts) {
-          setSyncStatus("syncing", "Повтор…");
-          await new Promise(r => setTimeout(r, 1500));
-        }
-      }
+    let fileId = getCachedDriveFileId();
+    if (!fileId) {
+      const found = await findCloudDbFile(manual);
+      fileId = found ? found.id : "";
     }
-
+    await uploadCloudDbFile(buildCloudPayload(), fileId, manual);
+    appData.pendingSync = false;
+    lastAutoPullAt = Date.now();
+    setSyncStatus("online", "Збережено", true);
+    updateCloudUI();
+    if (manual) {
+      triggerHaptic("success");
+      showToast("Збережено на Google Диск!");
+    }
+  } catch (err) {
     appData.pendingSync = true;
-    saveLocal();
-    const errDetail = lastErr && lastErr.message ? lastErr.message : "Помилка мережі";
-    setSyncStatus("offline", "Помилка: " + errDetail.slice(0, 18));
-    if (manual) showToast("Помилка відправки: " + errDetail);
-    console.warn("pushToCloud failed:", lastErr);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
+    console.warn("pushToCloud failed:", err);
+    setSyncStatus("offline", "Потрібен вхід");
+    if (manual) showToast("Не вдалося зберегти на Google Диск. Спробуйте ще раз.");
   } finally {
     isSyncInFlight = false;
-    setCloudButtonsBusy(false, "");
+    if (manual) setCloudButtonsBusy(false, "");
   }
 }
 
 async function pullFromCloud(silent = false, isAuto = false) {
-  const activeScriptUrl = getScriptUrl();
-  if (!activeScriptUrl) {
-    setSyncStatus("offline", "Потрібен скрипт");
-    if (!silent) {
-      openSettingsModal("setScriptUrl");
-      showToast("Вкажіть посилання на скрипт у Налаштуваннях");
-    }
+  if (!isDriveConnected()) {
+    if (!silent) await connectGoogleDrive();
     return;
   }
 
   if (!navigator.onLine) {
     setSyncStatus("offline", "Офлайн режим");
     if (!silent) showToast("Немає підключення до інтернету");
-    return;
-  }
-
-  const syncToken = getSyncToken(!isAuto);
-  if (!syncToken) {
-    setSyncStatus("offline", isAuto ? "Потрібен пароль" : "Потрібен пароль");
-    if (!silent) showToast("Синхронізацію скасовано: не введено пароль");
     return;
   }
 
@@ -3637,99 +4162,61 @@ async function pullFromCloud(silent = false, isAuto = false) {
   if (!isAuto) setCloudButtonsBusy(true, "pull");
   setSyncStatus("syncing", "Оновлення…");
 
-  const sep = activeScriptUrl.includes("?") ? "&" : "?";
-  const pullUrl = activeScriptUrl + sep + "token=" + encodeURIComponent(syncToken);
-
-  const maxAttempts = isAuto ? 1 : 2;
-  let lastErr = null;
-
   try {
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        const res = await fetchWithTimeout(pullUrl, {}, 25000);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-
-        if (data && data.status === "error") {
-          const serverMsg = data.message || data.error || "Помилка сервера";
-          if (isInvalidTokenMessage(serverMsg)) {
-            try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch (_) {}
-            setSyncStatus("offline", "Невірний пароль");
-            if (!isAuto) showToast(serverMsg || "Невірний пароль синхронізації. Спробуйте ще раз.");
-            return;
-          }
-          throw new Error(serverMsg);
-        }
-
-        lastAutoPullAt = Date.now();
-
-        if (data && data.status !== "empty") {
-          const cloudTs = parseIsoTs(data.updatedAt);
-          const localTs = parseIsoTs(appData.updatedAt);
-
-          // Якщо автоперевірка бачить, що локальні дані новіші — не перезаписуємо їх
-          if (isAuto && cloudTs > 0 && localTs > 0 && localTs > cloudTs) {
-            setSyncStatus("online", "Локальні дані новіші", true);
-            return;
-          }
-
-          const nextProfile = (data.profile && (data.profile.owner || data.profile.address))
-            ? {
-                year: data.profile.year || appData.profile.year,
-                address: data.profile.address || appData.profile.address,
-                owner: data.profile.owner || appData.profile.owner
-              }
-            : appData.profile;
-          const nextTariffs = (Array.isArray(data.tariffs) && data.tariffs.length > 0)
-            ? normalizeTariffNames(data.tariffs)
-            : appData.tariffs;
-          const nextMonths = Array.isArray(data.months) ? data.months : appData.months;
-
-          const prevSig = computeDataSignature(appData);
-          const nextSig = computeDataSignature({
-            profile: nextProfile,
-            tariffs: nextTariffs,
-            months: nextMonths
-          });
-
-          if (isAuto && (prevSig === nextSig || isUserActivelyEditing())) {
-            if (cloudTs > localTs && data.updatedAt) appData.updatedAt = String(data.updatedAt);
-            appData.pendingSync = false;
-            setSyncStatus("online", "Актуально", true);
-            return;
-          }
-
-          appData.profile = nextProfile;
-          appData.tariffs = nextTariffs;
-          appData.months = nextMonths;
-          if (data.updatedAt) {
-            appData.updatedAt = String(data.updatedAt);
-          }
-          appData.pendingSync = false;
-          renderAll();
-          setSyncStatus("online", "Оновлено", true);
-          if (!silent) {
-            showToast("Дані оновлено з Google Таблиці!");
-          } else if (prevSig !== nextSig) {
-            showToast("Підтягнуто свіжі дані з Google Таблиці");
-          }
-        } else {
-          setSyncStatus("online", "Хмара готова", true);
-          if (!silent) showToast("У хмарі ще немає записів — збережіть перший!");
-        }
-        return;
-      } catch (err) {
-        lastErr = err;
-        if (attempt < maxAttempts) {
-          setSyncStatus("syncing", "Повтор…");
-          await new Promise(r => setTimeout(r, 1500));
-        }
-      }
+    const file = await findCloudDbFile(!isAuto);
+    if (!file || !file.id) {
+      lastAutoPullAt = Date.now();
+      setSyncStatus("online", "Хмара готова", true);
+      updateCloudUI();
+      if (!silent) showToast("На Google Диску ще немає файлу копії — натисніть «Зберегти»");
+      return;
     }
 
+    const data = await downloadCloudDbFile(file.id, !isAuto);
+    lastAutoPullAt = Date.now();
+
+    if (!data) {
+      setSyncStatus("online", "Хмара готова", true);
+      if (!silent) showToast("Файл копії порожній або видалений");
+      return;
+    }
+
+    const cloudTs = parseIsoTs(data.updatedAt || file.modifiedTime);
+    const localTs = parseIsoTs(appData.updatedAt);
+
+    if (isAuto && cloudTs > 0 && localTs > 0 && localTs > cloudTs) {
+      setSyncStatus("online", "Локальні новіші", true);
+      return;
+    }
+
+    const prevSig = computeDataSignature(appData);
+    const nextSig = computeDataSignature({
+      profile: data.profile || appData.profile,
+      tariffs: Array.isArray(data.tariffs) && data.tariffs.length > 0 ? normalizeTariffNames(data.tariffs) : appData.tariffs,
+      months: Array.isArray(data.months) ? data.months : appData.months
+    });
+
+    if (isAuto && (prevSig === nextSig || isUserActivelyEditing())) {
+      if (cloudTs > localTs && data.updatedAt) appData.updatedAt = String(data.updatedAt);
+      appData.pendingSync = false;
+      setSyncStatus("online", "Актуально", true);
+      updateCloudUI();
+      return;
+    }
+
+    applyCloudData(data);
+    setSyncStatus("online", "Оновлено", true);
+    updateCloudUI();
+    if (!silent) {
+      triggerHaptic("light");
+      showToast("Дані оновлено з Google Диску!");
+    } else if (prevSig !== nextSig) {
+      showToast("Підтягнуто свіжу копію з Google Диску");
+    }
+  } catch (err) {
+    console.warn("pullFromCloud failed:", err);
     setSyncStatus("offline", "Локальний режим");
-    if (!silent) showToast("Не вдалося оновити з хмари");
-    console.warn("pullFromCloud failed:", lastErr);
+    if (!silent) showToast("Не вдалося оновити з Google Диску");
   } finally {
     isSyncInFlight = false;
     if (!isAuto) setCloudButtonsBusy(false, "");
@@ -3738,8 +4225,7 @@ async function pullFromCloud(silent = false, isAuto = false) {
 
 function autoSyncCheck(force = false) {
   if (!navigator.onLine) return;
-  if (!getScriptUrl()) return;
-  if (!getSavedSyncToken()) return;
+  if (!isDriveConnected()) return;
   if (isSyncInFlight) return;
   if (appData.pendingSync) {
     pushToCloud(false);
@@ -3751,6 +4237,11 @@ function autoSyncCheck(force = false) {
 }
 
 function manualSync() {
+  if (!isDriveConnected()) {
+    switchTab("ref");
+    connectGoogleDrive();
+    return;
+  }
   if (appData.pendingSync) {
     pushToCloud(true);
   } else {
@@ -3759,6 +4250,10 @@ function manualSync() {
 }
 
 window.addEventListener("online", () => {
+  if (!isDriveConnected()) {
+    setSyncStatus("online", "Локально");
+    return;
+  }
   if (appData.pendingSync) pushToCloud(false);
   else autoSyncCheck(true);
 });
@@ -5354,44 +5849,230 @@ function renderMonthlyChart() {
 }
 
 /* ==================== EXPORT / IMPORT ==================== */
-function exportCSV() {
-  const showL = !isServiceHidden("light") || appData.months.some(m => (Number(m.lightSum) || 0) !== 0 || (Number(m.lightUsed) || 0) !== 0);
-  const showG = !isServiceHidden("gas") || appData.months.some(m => (Number(m.gasSum) || 0) !== 0 || (Number(m.gasUsed) || 0) !== 0);
-  const showD = !isServiceHidden("dist") || appData.months.some(m => (Number(m.distSum) || 0) !== 0);
-  const showW = !isServiceHidden("water") || appData.months.some(m => (Number(m.waterSum) || 0) !== 0 || (Number(m.waterUsed) || 0) !== 0);
-  const showGar = !isServiceHidden("garbage") || appData.months.some(m => (Number(m.garbageSum) || 0) !== 0);
-  const headers = ["Місяць"];
-  if (showL) headers.push("Світло (кВт·год)", "Світло (грн)");
-  if (showG) headers.push("Газ (м³)", "Газ (грн)");
-  if (showD) headers.push("Розподіл газу (грн)");
-  if (showW) headers.push("Вода (м³)", "Вода та водовідведення (грн)");
-  if (showGar) headers.push("Сміття (грн)");
-  headers.push("ВСЬОГО (грн)");
+function csvCell(val) {
+  const s = (val === null || val === undefined) ? "" : String(val);
+  if (/[;"\r\n]/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
 
-  const lines = ["\uFEFF" + headers.join(";")];
-  appData.months.forEach(m => {
-    const row = [m.name];
-    if (showL) row.push(m.lightUsed, (Number(m.lightSum) || 0).toFixed(2));
-    if (showG) row.push(m.gasUsed, (Number(m.gasSum) || 0).toFixed(2));
-    if (showD) row.push((Number(m.distSum) || 0).toFixed(2));
-    if (showW) row.push(m.waterUsed, (Number(m.waterSum) || 0).toFixed(2));
-    if (showGar) row.push((Number(m.garbageSum) || 0).toFixed(2));
-    row.push(getVisibleMonthTotal(m).toFixed(2));
-    lines.push(row.join(";"));
+function formatMeterAnomalyNote(anom) {
+  if (!anom || anom.type !== "meter_replacement") return "";
+  const parts = ["Заміна лічильника"];
+  if (anom.replacementDate) {
+    const dp = String(anom.replacementDate).split("-");
+    parts.push("дата " + (dp.length === 3 ? `${dp[2]}.${dp[1]}.${dp[0]}` : anom.replacementDate));
+  }
+  if (anom.oldMeterFinal !== undefined && anom.oldMeterFinal !== "") parts.push("ост. старого: " + anom.oldMeterFinal);
+  if (anom.newMeterInitial !== undefined && anom.newMeterInitial !== "") parts.push("поч. нового: " + anom.newMeterInitial);
+  if (anom.newMeterCurr !== undefined && anom.newMeterCurr !== "") parts.push("поточн. нового: " + anom.newMeterCurr);
+  if (anom.newMeterSerial) parts.push("№ " + anom.newMeterSerial);
+  return parts.join(", ");
+}
+
+function exportCSV() {
+  triggerHaptic("light");
+  const lines = [];
+  const pushRow = (arr) => lines.push(arr.map(csvCell).join(";"));
+  const fmtMoney = (n) => (Number(n) || 0).toFixed(2).replace(".", ",");
+  const fmtVal = (v) => (v === "" || v === null || v === undefined) ? "" : String(v);
+  const year = appData.profile.year || new Date().getFullYear();
+  const reportDate = new Date().toLocaleString("uk-UA");
+
+  // 1. Профіль споживача
+  pushRow(["ПОВНИЙ ЗВІТ КОМУНАЛЬНИХ ПЛАТЕЖІВ «ДІМІЙ»"]);
+  pushRow(["Рік", year]);
+  pushRow(["Власник", appData.profile.owner || "—"]);
+  pushRow(["Адреса", appData.profile.address || "—"]);
+  pushRow(["Дата формування", reportDate]);
+  pushRow(["Примітка", "Звіт створено лише для перегляду та друку (зворотний імпорт відсутній)"]);
+  pushRow([]);
+
+  // 2. Довідник усіх тарифів та особових рахунків
+  pushRow(["ДОВІДНИК ТАРИФІВ ТА ОСОБОВИХ РАХУНКІВ"]);
+  pushRow(["Код", "Назва послуги", "Тариф (грн)", "Особовий рахунок", "Статус", "Підказка / термін оплати", "Кабінет (URL)"]);
+  appData.tariffs.forEach(t => {
+    pushRow([
+      t.code || "",
+      cleanServiceName(t.code, t.name),
+      fmtMoney(t.rate),
+      t.account || "",
+      t.hidden ? "Прихована" : "Активна",
+      t.hint || "",
+      t.url || ""
+    ]);
   });
-  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  pushRow([]);
+
+  // 3. Збір усіх власних послуг (із тарифів + з історії місяців)
+  const customServiceMap = new Map();
+  appData.tariffs.forEach(t => {
+    if (t && !CORE_TARIFF_CODES.includes(t.code)) {
+      customServiceMap.set(t.code, cleanServiceName(t.code, t.name));
+    }
+  });
+  appData.months.forEach(m => {
+    if (Array.isArray(m.custom)) {
+      m.custom.forEach(ci => {
+        if (ci && ci.code && !customServiceMap.has(ci.code)) {
+          customServiceMap.set(ci.code, cleanServiceName(ci.code, ci.name));
+        }
+      });
+    }
+  });
+  const customServices = Array.from(customServiceMap.entries()).map(([code, name]) => ({ code, name }));
+
+  // 4. Заголовок детальної таблиці по місяцях
+  const headers = [
+    "Місяць",
+    "Світло: поперед.", "Світло: поточн.", "Світло: спожито (кВт·год)", "Світло: тариф", "Світло: інше", "Світло: сума (грн)", "Світло: примітка",
+    "Газ: поперед.", "Газ: поточн.", "Газ: спожито (м³)", "Газ: тариф", "Газ: інше", "Газ: сума (грн)", "Газ: примітка",
+    "Розподіл газу: тариф", "Розподіл газу: інше", "Розподіл газу: сума (грн)",
+    "Вода: поперед.", "Вода: поточн.", "Вода: спожито (м³)", "Вода: тариф", "Водовідведення (фікс.)", "Вода: інше", "Вода: сума (грн)", "Вода: примітка",
+    "Сміття: тариф", "Сміття: інше", "Сміття: сума (грн)"
+  ];
+  customServices.forEach(cs => {
+    headers.push(`${cs.name}: тариф`, `${cs.name}: інше`, `${cs.name}: сума (грн)`);
+  });
+  headers.push("ВСЬОГО ЗА МІСЯЦЬ (грн)");
+  pushRow(["ДЕТАЛЬНА ТАБЛИЦЯ ПО МІСЯЦЯХ"]);
+  pushRow(headers);
+
+  // Акумулятори для «ВСЬОГО ЗА РІК»
+  let totLU = 0, totLO = 0, totLS = 0;
+  let totGU = 0, totGO = 0, totGS = 0;
+  let totDO = 0, totDS = 0;
+  let totWU = 0, totWO = 0, totWS = 0, totSew = 0;
+  let totGarO = 0, totGarS = 0;
+  const totCustom = new Map();
+  customServices.forEach(cs => totCustom.set(cs.code, { other: 0, sum: 0 }));
+  let grandTotal = 0;
+
+  const monthsByName = new Map();
+  appData.months.forEach(m => monthsByName.set(m.name, m));
+
+  MONTHS_ORDER.forEach(mName => {
+    const m = monthsByName.get(mName);
+    if (!m) {
+      const emptyRow = [mName];
+      for (let i = 1; i < headers.length - 1; i++) emptyRow.push("");
+      emptyRow.push("0,00");
+      pushRow(emptyRow);
+      return;
+    }
+    const anom = m.anomalies || {};
+    const lUsed = Number(m.lightUsed) || 0;
+    const lOther = Number(m.lightOther) || 0;
+    const lSum = Number(m.lightSum) || 0;
+    const gUsed = Number(m.gasUsed) || 0;
+    const gOther = Number(m.gasOther) || 0;
+    const gSum = Number(m.gasSum) || 0;
+    const dOther = Number(m.distOther) || 0;
+    const dSum = Number(m.distSum) || 0;
+    const wUsed = Number(m.waterUsed) || 0;
+    const wSew = Number(m.sewageTariff) || 0;
+    const wOther = Number(m.waterOther) || 0;
+    const wSum = Number(m.waterSum) || 0;
+    const garOther = Number(m.garbageOther) || 0;
+    const garSum = Number(m.garbageSum) || 0;
+
+    totLU += lUsed; totLO += lOther; totLS += lSum;
+    totGU += gUsed; totGO += gOther; totGS += gSum;
+    totDO += dOther; totDS += dSum;
+    totWU += wUsed; totSew += wSew; totWO += wOther; totWS += wSum;
+    totGarO += garOther; totGarS += garSum;
+
+    const row = [
+      mName,
+      fmtVal(m.lightPrev), fmtVal(m.lightCurr), lUsed, fmtMoney(m.lightTariff), fmtMoney(lOther), fmtMoney(lSum), formatMeterAnomalyNote(anom.light),
+      fmtVal(m.gasPrev), fmtVal(m.gasCurr), gUsed, fmtMoney(m.gasTariff), fmtMoney(gOther), fmtMoney(gSum), formatMeterAnomalyNote(anom.gas),
+      fmtMoney(m.distTariff), fmtMoney(dOther), fmtMoney(dSum),
+      fmtVal(m.waterPrev), fmtVal(m.waterCurr), wUsed, fmtMoney(m.waterTariff), fmtMoney(wSew), fmtMoney(wOther), fmtMoney(wSum), formatMeterAnomalyNote(anom.water),
+      fmtMoney(m.garbageTariff), fmtMoney(garOther), fmtMoney(garSum)
+    ];
+
+    let rowCustomSum = 0;
+    const cArr = Array.isArray(m.custom) ? m.custom : [];
+    customServices.forEach(cs => {
+      const ci = cArr.find(x => x && x.code === cs.code);
+      const ct = ci ? (Number(ci.tariff) || 0) : 0;
+      const co = ci ? (Number(ci.other) || 0) : 0;
+      const csSum = ci ? (Number(ci.sum) || (ct + co)) : 0;
+      row.push(ci ? fmtMoney(ct) : "", ci ? fmtMoney(co) : "", ci ? fmtMoney(csSum) : "0,00");
+      const acc = totCustom.get(cs.code);
+      acc.other += co;
+      acc.sum += csSum;
+      rowCustomSum += csSum;
+    });
+
+    const rowTotal = lSum + gSum + dSum + wSum + garSum + rowCustomSum;
+    grandTotal += rowTotal;
+    row.push(fmtMoney(rowTotal));
+    pushRow(row);
+  });
+
+  // 5. Підсумковий рядок «ВСЬОГО ЗА РІК»
+  const totalRow = [
+    "ВСЬОГО ЗА РІК",
+    "", "", totLU, "", fmtMoney(totLO), fmtMoney(totLS), "",
+    "", "", totGU, "", fmtMoney(totGO), fmtMoney(totGS), "",
+    "", fmtMoney(totDO), fmtMoney(totDS),
+    "", "", totWU, "", fmtMoney(totSew), fmtMoney(totWO), fmtMoney(totWS), "",
+    "", fmtMoney(totGarO), fmtMoney(totGarS)
+  ];
+  customServices.forEach(cs => {
+    const acc = totCustom.get(cs.code);
+    totalRow.push("", fmtMoney(acc.other), fmtMoney(acc.sum));
+  });
+  totalRow.push(fmtMoney(grandTotal));
+  pushRow(totalRow);
+
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `dimiy_${appData.profile.year}.csv`;
+  a.href = url;
+  a.download = `dimiy_report_${year}.csv`;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast("Повний звіт Excel (.csv) завантажено!");
+}
+
+async function handleExportJsonClick() {
+  triggerHaptic("light");
+  let accepted = false;
+  try { accepted = localStorage.getItem(JSON_WARNING_KEY) === "1"; } catch (e) {}
+
+  if (!accepted) {
+    const ok = await showConfirmDialog({
+      title: "Важливе застереження",
+      message: "Файл .json містить усю базу даних застосунку (профіль, тарифи, особові рахунки та всі місяці).\n\nЙого видалення без резервної копії унеможливить відновлення даних при зміні смартфона чи очищенні кешу.\n\nЗберігайте файл у надійному місці або підключіть Google Диск.",
+      okText: "Зрозуміло",
+      danger: false
+    });
+    if (!ok) return;
+    try { localStorage.setItem(JSON_WARNING_KEY, "1"); } catch (e) {}
+  }
+
+  exportJSON();
 }
 
 function exportJSON() {
   const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `dimiy_backup_${appData.profile.year}.json`;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  try { localStorage.setItem(JSON_EXPORTED_SIG_KEY, computeDataSignature(appData)); } catch (e) {}
+  updateJsonDirtyIndicator();
+  triggerHaptic("success");
+  showToast("Резервну копію .json збережено!");
 }
 
 function importJSON(e) {
@@ -5415,12 +6096,15 @@ function importJSON(e) {
         if (!ok) return;
         appData = {
           ...parsed,
-          pendingSync: false,
+          pendingSync: true,
           lastSyncAt: formatTimeNow()
         };
         saveLocal(true);
         renderAll();
-        pushToCloud(false);
+        try { localStorage.setItem(JSON_EXPORTED_SIG_KEY, computeDataSignature(appData)); } catch (_) {}
+        updateJsonDirtyIndicator();
+        if (isDriveConnected()) pushToCloud(false);
+        triggerHaptic("success");
         showToast("Дані успішно відновлено!");
       } else {
         showToast("Невірний формат файлу копії");
@@ -5463,28 +6147,37 @@ function closeAddServiceModal() {
   document.getElementById("addServiceModal").classList.remove("open");
 }
 
-/* ==================== SETTINGS MODAL ==================== */
-function updateSyncTokenStatusHint() {
-  const hintEl = document.getElementById("syncTokenStatusHint");
-  if (!hintEl) return;
-  const saved = getSavedSyncToken();
-  hintEl.textContent = saved
-    ? "Пароль збережено на цьому пристрої."
-    : "Пароль ще не задано — введіть його для синхронізації з Google Таблицею.";
-}
+/* ==================== SETTINGS MODAL & iOS SAFARI TIP ==================== */
+function updateSettingsDriveUI() {
+  const connected = isDriveConnected();
+  const dot = document.getElementById("settingsDriveDot");
+  const statusTxt = document.getElementById("settingsDriveStatusText");
+  const subTxt = document.getElementById("settingsDriveSyncTime");
+  const actionBtn = document.getElementById("settingsDriveActionBtn");
+  const accountLabel = getDriveAccountLabel();
 
-function updateSheetLinkButton() {
-  const linkEl = document.getElementById("openSheetLink");
-  if (!linkEl) return;
-  const url = getSheetUrl();
-  if (url) {
-    linkEl.href = url;
-    linkEl.classList.remove("is-unset");
-    linkEl.title = "Відкрити Google Таблицю";
-  } else {
-    linkEl.href = "#";
-    linkEl.classList.add("is-unset");
-    linkEl.title = "Спочатку вкажіть посилання на таблицю нижче";
+  if (dot) dot.classList.toggle("is-connected", connected);
+  if (statusTxt) {
+    statusTxt.textContent = connected
+      ? (accountLabel || "Google Диск підключено")
+      : "Google Диск не підключено";
+  }
+  if (subTxt) {
+    if (connected) {
+      const syncTxt = (appData && appData.lastSyncAt) ? appData.lastSyncAt : "ще не виконувалась";
+      subTxt.textContent = `Файл: ${CLOUD_DB_FILENAME} (appDataFolder) · Ост. синхр.: ${syncTxt}`;
+    } else {
+      subTxt.textContent = "Приватна хмарна копія (dimiy_cloud_db.json) без доступу до інших файлів на Диску.";
+    }
+  }
+  if (actionBtn) {
+    if (connected) {
+      actionBtn.textContent = "Відключити Google Диск";
+      actionBtn.className = "btn-settings-danger-full btn-modal-outline";
+    } else {
+      actionBtn.textContent = "Підключити Google Диск";
+      actionBtn.className = "btn-settings-danger-full btn-modal-primary";
+    }
   }
 }
 
@@ -5499,55 +6192,10 @@ function updateSettingsFooter() {
   }
 }
 
-function setConnTestStatus(kind, message) {
-  const el = document.getElementById("connTestResult");
-  if (!el) return;
-  if (!message) {
-    el.className = "conn-test-status";
-    el.textContent = "";
-    return;
-  }
-  el.textContent = message;
-  el.className = "conn-test-status is-visible" + (kind === "ok" ? " is-ok" : kind === "err" ? " is-err" : "");
-}
-
-function openSettingsModal(focusId = "") {
-  const tokenInput = document.getElementById("setSyncToken");
-  const sheetInput = document.getElementById("setSheetUrl");
-  const urlInput = document.getElementById("setScriptUrl");
-  const eyeBtn = document.getElementById("toggleSyncTokenBtn");
-  if (tokenInput) {
-    tokenInput.type = "password";
-    tokenInput.value = getSavedSyncToken();
-  }
-  if (eyeBtn) {
-    eyeBtn.innerHTML = ICONS.eye;
-    eyeBtn.title = "Показати пароль";
-  }
-  if (sheetInput) {
-    sheetInput.value = getSheetUrl();
-  }
-  if (urlInput) {
-    urlInput.value = getScriptUrl();
-  }
-  const resetScriptBtn = document.getElementById("resetScriptUrlBtn");
-  if (resetScriptBtn) {
-    resetScriptBtn.textContent = DEFAULT_SCRIPT_URL ? "За замовчуванням" : "Очистити";
-  }
-  updateSyncTokenStatusHint();
-  updateSheetLinkButton();
+function openSettingsModal() {
+  updateSettingsDriveUI();
   updateSettingsFooter();
-  setConnTestStatus("", "");
   document.getElementById("settingsModal").classList.add("open");
-  if (focusId) {
-    setTimeout(() => {
-      const target = document.getElementById(focusId);
-      if (target) {
-        target.focus();
-        target.scrollIntoView({ block: "center", behavior: "smooth" });
-      }
-    }, 80);
-  }
 }
 
 function closeSettingsModal() {
@@ -5555,174 +6203,56 @@ function closeSettingsModal() {
   if (modal) modal.classList.remove("open");
 }
 
-function handleOpenSheetClick(e) {
-  const url = getSheetUrl();
-  if (!url) {
-    e.preventDefault();
-    const input = document.getElementById("setSheetUrl");
-    if (input) {
-      input.focus();
-      input.scrollIntoView({ block: "center", behavior: "smooth" });
-    }
-    showToast("Вкажіть посилання на Google Таблицю нижче");
+async function handleSettingsDriveAction() {
+  if (isDriveConnected()) {
+    await disconnectGoogleDrive();
+  } else {
+    closeSettingsModal();
+    await connectGoogleDrive();
   }
 }
 
-async function testCloudConnection() {
-  if (!navigator.onLine) {
-    setConnTestStatus("err", "✕ Немає підключення до інтернету.");
-    return;
-  }
-  const tokenInput = document.getElementById("setSyncToken");
-  const token = ((tokenInput && tokenInput.value.trim()) || getSavedSyncToken()).trim();
-  if (!token) {
-    setConnTestStatus("err", "✕ Спершу введіть пароль синхронізації нижче.");
-    if (tokenInput) tokenInput.focus();
-    return;
-  }
-  const urlInput = document.getElementById("setScriptUrl");
-  const candidateUrl = ((urlInput && urlInput.value.trim()) || getScriptUrl()).trim();
-  if (!/^https:\/\/\S+/i.test(candidateUrl)) {
-    setConnTestStatus("err", "✕ Посилання на скрипт має починатися з https://");
-    if (urlInput) urlInput.focus();
-    return;
-  }
+function isIosSafariBrowserTab() {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!isIOS) return false;
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || Boolean(window.navigator.standalone);
+  if (isStandalone) return false;
+  const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+  return isSafari;
+}
 
-  const btn = document.getElementById("testConnBtn");
-  if (btn) btn.disabled = true;
-  setConnTestStatus("info", "Перевіряємо з'єднання зі скриптом…");
-
+function maybeShowIosSafariTip() {
   try {
-    const sep = candidateUrl.includes("?") ? "&" : "?";
-    const testUrl = candidateUrl + sep + "token=" + encodeURIComponent(token);
-    const res = await fetchWithTimeout(testUrl, {}, 15000);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    if (data && data.status === "error") {
-      const msg = data.message || data.error || "Помилка сервера";
-      setConnTestStatus("err", "✕ " + msg);
-      return;
-    }
-    if (data && data.status === "empty") {
-      setConnTestStatus("ok", "✓ Зв'язок є! Пароль вірний, але таблиця ще порожня.");
-      return;
-    }
-    const count = Array.isArray(data && data.months) ? data.months.length : 0;
-    const verNote = data && data.updatedAt ? " · оновлено " + data.updatedAt.slice(0, 10) : "";
-    setConnTestStatus("ok", "✓ Зв'язок є! Місяців у хмарі: " + count + verNote + ".");
-  } catch (err) {
-    const detail = err && err.message ? err.message : "помилка мережі";
-    setConnTestStatus("err", "✕ Не вдалося підключитися (" + detail + ").");
-  } finally {
-    if (btn) btn.disabled = false;
+    if (localStorage.getItem(IOS_TIP_SHOWN_KEY) === "1") return;
+  } catch (e) { return; }
+  if (!isIosSafariBrowserTab()) return;
+  const modal = document.getElementById("iosSafariTipModal");
+  if (modal) {
+    modal.classList.add("open");
+    try { localStorage.setItem(IOS_TIP_SHOWN_KEY, "1"); } catch (e) {}
   }
 }
 
-function toggleSyncTokenVisibility() {
-  const tokenInput = document.getElementById("setSyncToken");
-  const eyeBtn = document.getElementById("toggleSyncTokenBtn");
-  if (!tokenInput) return;
-  const show = tokenInput.type === "password";
-  tokenInput.type = show ? "text" : "password";
-  if (eyeBtn) {
-    eyeBtn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
-    eyeBtn.title = show ? "Приховати пароль" : "Показати пароль";
-  }
-}
-
-function saveSyncTokenSetting() {
-  const tokenInput = document.getElementById("setSyncToken");
-  const val = (tokenInput ? tokenInput.value : "").trim();
-  if (!val) {
-    showToast("Введіть пароль синхронізації");
-    return;
-  }
-  try {
-    localStorage.setItem(SYNC_TOKEN_KEY, val);
-  } catch (e) {}
-  updateSyncTokenStatusHint();
-  setConnTestStatus("", "");
-  showToast("Пароль синхронізації збережено");
-}
-
-function clearSyncTokenSetting() {
-  try {
-    localStorage.removeItem(SYNC_TOKEN_KEY);
-  } catch (e) {}
-  const tokenInput = document.getElementById("setSyncToken");
-  if (tokenInput) tokenInput.value = "";
-  updateSyncTokenStatusHint();
-  setConnTestStatus("", "");
-  setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Потрібен пароль" : "Офлайн режим");
-  showToast("Пароль синхронізації скинуто");
-}
-
-function saveSheetUrlSetting() {
-  const sheetInput = document.getElementById("setSheetUrl");
-  const val = (sheetInput ? sheetInput.value : "").trim();
-  if (!val) {
-    clearSheetUrlSetting();
-    return;
-  }
-  if (!/^https:\/\/\S+/i.test(val)) {
-    showToast("Посилання має починатися з https://");
-    return;
-  }
-  try {
-    localStorage.setItem(SHEET_URL_KEY, val);
-  } catch (e) {}
-  updateSheetLinkButton();
-  showToast("Посилання на таблицю збережено");
-}
-
-function clearSheetUrlSetting() {
-  try {
-    localStorage.removeItem(SHEET_URL_KEY);
-  } catch (e) {}
-  const sheetInput = document.getElementById("setSheetUrl");
-  if (sheetInput) sheetInput.value = "";
-  updateSheetLinkButton();
-  showToast("Посилання на таблицю очищено");
-}
-
-function saveScriptUrlSetting() {
-  const urlInput = document.getElementById("setScriptUrl");
-  const val = (urlInput ? urlInput.value : "").trim();
-  if (!/^https:\/\/\S+/i.test(val)) {
-    showToast("Посилання має починатися з https://");
-    return;
-  }
-  try {
-    if (val === DEFAULT_SCRIPT_URL) {
-      localStorage.removeItem(SCRIPT_URL_KEY);
-    } else {
-      localStorage.setItem(SCRIPT_URL_KEY, val);
-    }
-  } catch (e) {}
-  setConnTestStatus("", "");
-  showToast("Посилання на скрипт збережено");
-}
-
-function resetScriptUrlSetting() {
-  try {
-    localStorage.removeItem(SCRIPT_URL_KEY);
-  } catch (e) {}
-  const urlInput = document.getElementById("setScriptUrl");
-  if (urlInput) urlInput.value = DEFAULT_SCRIPT_URL;
-  setConnTestStatus("", "");
-  showToast(DEFAULT_SCRIPT_URL ? "Відновлено посилання за замовчуванням" : "Посилання на скрипт очищено");
+function closeIosSafariTip() {
+  const modal = document.getElementById("iosSafariTipModal");
+  if (modal) modal.classList.remove("open");
+  try { localStorage.setItem(IOS_TIP_SHOWN_KEY, "1"); } catch (e) {}
 }
 
 async function resetLocalCacheAndData() {
   const ok = await showConfirmDialog({
     title: "Скинути кеш і дані?",
-    message: "Локальні дані та кеш застосунку на цьому пристрої будуть видалені.\n\nДані в Google Таблиці залишаться без змін.",
+    message: "Видалить збережені дані лише на цьому пристрої.\n\nХмарна копія на Google Диску залишиться без змін.",
     okText: "Скинути",
     danger: true
   });
   if (!ok) return;
 
-  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(JSON_EXPORTED_SIG_KEY);
+  } catch (e) {}
 
   if ("caches" in window) {
     try {
@@ -5745,7 +6275,7 @@ async function resetLocalCacheAndData() {
   editingTariffIdx = -1;
   try { renderAll(); } catch (e) {}
   closeSettingsModal();
-  setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Онлайн" : "Офлайн режим");
+  setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Локально" : "Офлайн режим");
   showToast("Локальний кеш та дані скинуто");
 }
 
@@ -5762,6 +6292,12 @@ async function resetLocalCacheAndData() {
       if (e.target === visModal) closeServicesVisibilityModal();
     });
   }
+  const iosModal = document.getElementById("iosSafariTipModal");
+  if (iosModal) {
+    iosModal.addEventListener("click", (e) => {
+      if (e.target === iosModal) closeIosSafariTip();
+    });
+  }
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     const confirmOpen = document.getElementById("confirmModal")?.classList.contains("open");
@@ -5770,6 +6306,9 @@ async function resetLocalCacheAndData() {
     }
     if (!confirmOpen && visModal?.classList.contains("open")) {
       closeServicesVisibilityModal();
+    }
+    if (!confirmOpen && iosModal?.classList.contains("open")) {
+      closeIosSafariTip();
     }
   });
 })();
@@ -7173,19 +7712,28 @@ document.getElementById("mName").addEventListener("change", function () {
 mountStaticIcons();
 try {
   renderAll();
+  updateCloudUI();
+  updateJsonDirtyIndicator();
 } catch (err) {
   console.error("Render error:", err);
 }
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  navigator.serviceWorker.register("./sw.js")
+    .then(reg => {
+      if (reg && typeof reg.update === "function") reg.update().catch(() => {});
+    })
+    .catch(() => {});
 }
 
 if (navigator.onLine) {
-  if (!getScriptUrl()) setSyncStatus("online", "Локально");
-  else if (appData.pendingSync) pushToCloud(false);
-  else if (getSavedSyncToken()) autoSyncCheck(true);
-  else setSyncStatus("online", "Онлайн");
+  if (isDriveConnected()) {
+    setSyncStatus("online", "Хмара готова");
+    if (appData.pendingSync) pushToCloud(false);
+    else autoSyncCheck(true);
+  } else {
+    setSyncStatus("online", "Локально");
+  }
 } else {
   setSyncStatus("offline", "Офлайн режим");
 }
@@ -7194,7 +7742,10 @@ function hideAppSplash() {
   const splash = document.getElementById("appSplash");
   if (!splash || splash.classList.contains("is-hidden")) return;
   splash.classList.add("is-hidden");
-  setTimeout(() => { splash.style.display = "none"; }, 420);
+  setTimeout(() => {
+    splash.style.display = "none";
+    maybeShowIosSafariTip();
+  }, 420);
 }
 setTimeout(hideAppSplash, 1350);
 </script>
