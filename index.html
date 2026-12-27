@@ -1107,19 +1107,21 @@
   }
   .ios-tip-box {
     border-radius: var(--radius-ctrl);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(217, 119, 6, 0.30);
+    background: rgba(245, 158, 11, 0.10);
     padding: 10px 12px;
     font-size: 11.5px;
     line-height: 1.44;
-    color: var(--text);
+    color: #5a3d10;
     margin-top: 6px;
   }
+  .ios-tip-box strong { font-weight: 700; color: #3b2506; }
   body.theme-dark .ios-tip-box {
-    border-color: rgba(56, 189, 248, 0.32);
-    background: rgba(56, 189, 248, 0.09);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    background: rgba(245, 158, 11, 0.09);
+    color: #e5d5b5;
   }
-  .ios-tip-box strong { font-weight: 700; }
+  body.theme-dark .ios-tip-box strong { color: #fef3c7; }
   .cloud-conflict-actions {
     display: flex;
     flex-direction: column;
@@ -3345,34 +3347,90 @@ const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const CLOUD_DB_FILENAME = "dimiy_cloud_db.json";
 
 const STORAGE_KEY = "komunalka_cloud_v1";
-const GDRIVE_CONNECTED_KEY = "dimiy_gdrive_connected";
+const GDRIVE_CONNECTED_KEY = "gdrive_connected";
+const GDRIVE_LEGACY_CONNECTED_KEY = "dimiy_gdrive_connected";
+const GDRIVE_TOKEN_KEY = "dimiy_gdrive_access_token";
+const GDRIVE_EXPIRES_KEY = "dimiy_gdrive_expires_at";
 const GDRIVE_ACCOUNT_KEY = "dimiy_gdrive_account";
 const GDRIVE_FILE_ID_KEY = "dimiy_gdrive_file_id";
 const JSON_WARNING_KEY = "dimiy_json_warning_accepted";
 const JSON_EXPORTED_SIG_KEY = "dimiy_json_exported_sig";
 const IOS_TIP_SHOWN_KEY = "dimiy_ios_safari_tip_shown";
+const TOKEN_REFRESH_MARGIN_MS = 2 * 60 * 1000; // 2 хвилини запасу
 
-// OAuth access token зберігається виключно в оперативній пам'яті (не в localStorage!)
 let driveAccessToken = null;
 let driveTokenExpiresAt = 0;
 let tokenClient = null;
 let tokenRequestQueue = [];
 let autoSaveDebounceTimer = null;
 
+function loadStoredDriveToken() {
+  try {
+    const token = localStorage.getItem(GDRIVE_TOKEN_KEY);
+    const expiresAt = Number(localStorage.getItem(GDRIVE_EXPIRES_KEY)) || 0;
+    if (token && expiresAt > 0) {
+      driveAccessToken = token;
+      driveTokenExpiresAt = expiresAt;
+    } else {
+      driveAccessToken = null;
+      driveTokenExpiresAt = 0;
+    }
+  } catch (e) {
+    driveAccessToken = null;
+    driveTokenExpiresAt = 0;
+  }
+}
+
+function saveStoredDriveToken(token, expiresAt) {
+  driveAccessToken = token || null;
+  driveTokenExpiresAt = Number(expiresAt) || 0;
+  try {
+    if (driveAccessToken && driveTokenExpiresAt > 0) {
+      localStorage.setItem(GDRIVE_TOKEN_KEY, driveAccessToken);
+      localStorage.setItem(GDRIVE_EXPIRES_KEY, String(driveTokenExpiresAt));
+    } else {
+      localStorage.removeItem(GDRIVE_TOKEN_KEY);
+      localStorage.removeItem(GDRIVE_EXPIRES_KEY);
+    }
+  } catch (e) {}
+}
+
+function clearStoredDriveToken() {
+  driveAccessToken = null;
+  driveTokenExpiresAt = 0;
+  try {
+    localStorage.removeItem(GDRIVE_TOKEN_KEY);
+    localStorage.removeItem(GDRIVE_EXPIRES_KEY);
+  } catch (e) {}
+}
+
+function isStoredTokenFresh() {
+  return Boolean(driveAccessToken && Date.now() < (driveTokenExpiresAt - TOKEN_REFRESH_MARGIN_MS));
+}
+
+loadStoredDriveToken();
+
 function isDriveConnected() {
-  try { return localStorage.getItem(GDRIVE_CONNECTED_KEY) === "1"; } catch (e) { return false; }
+  try {
+    return localStorage.getItem(GDRIVE_CONNECTED_KEY) === "true" ||
+      localStorage.getItem(GDRIVE_LEGACY_CONNECTED_KEY) === "1";
+  } catch (e) {
+    return false;
+  }
 }
 function setDriveConnectedMeta(connected, accountLabel) {
   try {
     if (connected) {
-      localStorage.setItem(GDRIVE_CONNECTED_KEY, "1");
+      localStorage.setItem(GDRIVE_CONNECTED_KEY, "true");
       if (accountLabel !== undefined && accountLabel !== null && accountLabel !== "") {
         localStorage.setItem(GDRIVE_ACCOUNT_KEY, String(accountLabel));
       }
     } else {
       localStorage.removeItem(GDRIVE_CONNECTED_KEY);
+      localStorage.removeItem(GDRIVE_LEGACY_CONNECTED_KEY);
       localStorage.removeItem(GDRIVE_ACCOUNT_KEY);
       localStorage.removeItem(GDRIVE_FILE_ID_KEY);
+      clearStoredDriveToken();
     }
   } catch (e) {}
 }
@@ -3761,9 +3819,9 @@ function initGoogleTokenClient() {
         waiters.forEach(w => w.reject(err));
         return;
       }
-      driveAccessToken = resp.access_token;
       const expiresSec = Number(resp.expires_in) || 3600;
-      driveTokenExpiresAt = Date.now() + expiresSec * 1000;
+      const expiresAt = Date.now() + expiresSec * 1000;
+      saveStoredDriveToken(resp.access_token, expiresAt);
       waiters.forEach(w => w.resolve(driveAccessToken));
     },
     error_callback: (errResp) => {
@@ -3792,8 +3850,8 @@ async function requestDriveAccessToken(promptMode = "") {
 }
 
 async function getValidDriveToken({ interactive = false, promptMode = "" } = {}) {
-  const isFresh = driveAccessToken && Date.now() < (driveTokenExpiresAt - 60000);
-  if (isFresh) return driveAccessToken;
+  if (!driveAccessToken) loadStoredDriveToken();
+  if (isStoredTokenFresh()) return driveAccessToken;
   try {
     return await requestDriveAccessToken(promptMode || "");
   } catch (err) {
@@ -3812,9 +3870,8 @@ async function driveFetch(url, options = {}, { interactive = false, allowRetry =
   };
   const res = await fetchWithTimeout(url, { ...options, headers }, timeoutMs);
   if (res.status === 401 && allowRetry) {
-    // Токен прострочений — автоматично оновлюємо через prompt: '' та повторюємо запит
-    driveAccessToken = null;
-    driveTokenExpiresAt = 0;
+    // Токен прострочений — очищаємо, автоматично оновлюємо через prompt: '' та повторюємо запит
+    clearStoredDriveToken();
     const freshToken = await requestDriveAccessToken("");
     const retryHeaders = {
       ...(options.headers || {}),
@@ -4016,6 +4073,7 @@ async function connectGoogleDrive() {
 
       const choice = await showCloudConflictDialog(cloudDateStr, cloudMonthsCount, localMonthsCount);
       if (choice === "cancel") {
+        clearStoredDriveToken();
         setSyncStatus(navigator.onLine ? "online" : "offline", "Локально");
         showToast("Підключення скасовано — дані не змінено");
         return;
@@ -4076,8 +4134,7 @@ async function disconnectGoogleDrive() {
       window.google.accounts.oauth2.revoke(driveAccessToken, () => {});
     }
   } catch (_) {}
-  driveAccessToken = null;
-  driveTokenExpiresAt = 0;
+  clearStoredDriveToken();
   setDriveConnectedMeta(false);
   updateCloudUI();
   setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Локально" : "Офлайн режим");
@@ -7728,9 +7785,25 @@ if ("serviceWorker" in navigator) {
 
 if (navigator.onLine) {
   if (isDriveConnected()) {
-    setSyncStatus("online", "Хмара готова");
-    if (appData.pendingSync) pushToCloud(false);
-    else autoSyncCheck(true);
+    loadStoredDriveToken();
+    if (isStoredTokenFresh()) {
+      // Дійсний access_token (>2 хв залишку) — одразу перемикаємось у «Онлайн» і працюємо без вікна входу
+      setSyncStatus("online", "Онлайн");
+      if (appData.pendingSync) pushToCloud(false);
+      else autoSyncCheck(true);
+    } else {
+      // Токен відсутній або прострочений, але прапорець gdrive_connected === 'true' — тихе фонове оновлення
+      setSyncStatus("syncing", "Оновлення…");
+      requestDriveAccessToken("")
+        .then(() => {
+          setSyncStatus("online", "Онлайн");
+          if (appData.pendingSync) pushToCloud(false);
+          else autoSyncCheck(true);
+        })
+        .catch(() => {
+          setSyncStatus("online", "Хмара готова");
+        });
+    }
   } else {
     setSyncStatus("online", "Локально");
   }
