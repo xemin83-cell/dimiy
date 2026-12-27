@@ -1,11 +1,21 @@
-const CACHE_NAME = 'dimiy-cache-v16';
+const CACHE_NAME = 'dimiy-cache-v21';
+const BASE_PATH = '/dimiy/';
 const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon.png.jpg',
-  './icon-192.png',
-  './icon-512.png'
+  `${BASE_PATH}`,
+  `${BASE_PATH}index.html`,
+  `${BASE_PATH}manifest.json`,
+  `${BASE_PATH}icon-192.png`,
+  `${BASE_PATH}icon-512.png`,
+  `${BASE_PATH}icon.png.jpg`
+];
+
+const BYPASS_HOSTS = [
+  'accounts.google.com',
+  'www.googleapis.com',
+  'oauth2.googleapis.com',
+  'content.googleapis.com',
+  'script.google.com',
+  'script.googleusercontent.com'
 ];
 
 self.addEventListener('install', event => {
@@ -27,10 +37,20 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  const url = event.request.url;
-  if (url.includes('script.google.com') || url.includes('script.googleusercontent.com')) {
+
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(event.request.url);
+  } catch (_) {
     return;
   }
+
+  // Ніколи не кешуємо і не перехоплюємо Google Identity Services та Drive API
+  if (BYPASS_HOSTS.some(host => parsedUrl.hostname === host || parsedUrl.hostname.endsWith('.' + host))) {
+    return;
+  }
+
+  // Network-first для актуальних оновлень із надійним офлайн-кешем (ігноруючи query-параметри)
   event.respondWith(
     fetch(event.request)
       .then(response => {
@@ -40,6 +60,19 @@ self.addEventListener('fetch', event => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html')))
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+
+        if (event.request.mode === 'navigate') {
+          return (
+            (await caches.match(`${BASE_PATH}index.html`, { ignoreSearch: true })) ||
+            (await caches.match(`${BASE_PATH}`, { ignoreSearch: true })) ||
+            Response.error()
+          );
+        }
+
+        return Response.error();
+      })
   );
 });
