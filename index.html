@@ -2032,6 +2032,38 @@
     .theme-toggle { width: 32px; height: 32px; }
     .sync-badge { padding: 0 5px; font-size: 11px; }
   }
+  .settings-theme-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .settings-theme-opt {
+    height: 40px;
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--surf-dis-border);
+    background: var(--surf-dis-bg);
+    box-shadow: var(--surf-dis-shadow);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+  }
+  .settings-theme-opt:active { transform: scale(0.97); }
+  .settings-theme-opt.is-active {
+    background: var(--surf-primary-bg);
+    border-color: var(--surf-primary-border);
+    box-shadow: var(--surf-primary-shadow);
+    color: #ffffff;
+  }
+  body.theme-dark .settings-theme-opt.is-active {
+    color: #f2f6f7;
+  }
   .settings-section-label {
     font-size: 12.5px;
     font-weight: 700;
@@ -2680,7 +2712,6 @@
       <span id="syncIcon" class="sync-ico sync-ico-ok" aria-hidden="true"></span>
       <span id="syncText" class="sync-time">Готово</span>
     </button>
-    <button type="button" id="themeToggleBtn" class="theme-toggle" onclick="toggleTheme()" aria-label="Увімкнути світлу тему" title="Увімкнути світлу тему"></button>
     <button type="button" id="helpBtn" class="theme-toggle" onclick="openHelpModal()" aria-label="Довідка та інструкція" title="Довідка та інструкція"></button>
     <button type="button" id="settingsBtn" class="theme-toggle" onclick="openSettingsModal()" aria-label="Налаштування" title="Налаштування"></button>
   </div>
@@ -3244,7 +3275,22 @@
       <button type="button" id="settingsCloseBtn" class="settings-close-btn" onclick="closeSettingsModal()" aria-label="Закрити"></button>
     </div>
 
-    <!-- 1. Статус хмари Google Диск -->
+    <!-- 1. Оформлення (світла / темна тема) -->
+    <div class="settings-section">
+      <div class="settings-section-label">Оформлення</div>
+      <div class="settings-theme-switch" role="group" aria-label="Вибір теми оформлення">
+        <button type="button" id="themeOptLight" class="settings-theme-opt" onclick="setTheme('light')" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span>Світла</span>
+        </button>
+        <button type="button" id="themeOptDark" class="settings-theme-opt" onclick="setTheme('dark')" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span>Темна</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Статус хмари Google Диск -->
     <div class="settings-section">
       <div class="settings-section-label">Хмарний бекап · Google Диск</div>
       <div class="gdrive-status-box">
@@ -3596,12 +3642,15 @@ const THEME_KEY = "komunalka_theme_v1";
 function applyTheme(theme) {
   const isDark = theme === "dark";
   document.body.classList.toggle("theme-dark", isDark);
-  const btn = document.getElementById("themeToggleBtn");
-  if (btn) {
-    btn.innerHTML = isDark ? ICONS.sun : ICONS.moon;
-    const label = isDark ? "Увімкнути світлу тему" : "Увімкнути темну тему";
-    btn.title = label;
-    btn.setAttribute("aria-label", label);
+  const optLight = document.getElementById("themeOptLight");
+  const optDark = document.getElementById("themeOptDark");
+  if (optLight) {
+    optLight.classList.toggle("is-active", !isDark);
+    optLight.setAttribute("aria-pressed", String(!isDark));
+  }
+  if (optDark) {
+    optDark.classList.toggle("is-active", isDark);
+    optDark.setAttribute("aria-pressed", String(isDark));
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
@@ -3609,11 +3658,18 @@ function applyTheme(theme) {
   }
 }
 
-function toggleTheme() {
+function setTheme(theme) {
+  const next = theme === "light" ? "light" : "dark";
+  const current = document.body.classList.contains("theme-dark") ? "dark" : "light";
+  if (next === current) return;
   triggerHaptic("light");
-  const next = document.body.classList.contains("theme-dark") ? "light" : "dark";
   try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
   applyTheme(next);
+}
+
+function toggleTheme() {
+  const next = document.body.classList.contains("theme-dark") ? "light" : "dark";
+  setTheme(next);
 }
 
 try {
