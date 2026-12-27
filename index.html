@@ -1933,6 +1933,105 @@
     padding-top: 14px;
     border-top: 1px solid var(--divider);
   }
+
+  /* Модальне вікно «Довідка та інструкція» */
+  #helpModal .modal-dialog {
+    max-width: 420px;
+    max-height: calc(100dvh - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 16px;
+  }
+  .help-acc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+    margin: 0 -2px 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .help-acc-item {
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--surf-dis-border);
+    background: var(--surf-dis-bg);
+    box-shadow: var(--surf-dis-shadow);
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+  .help-acc-item[open] {
+    border-color: var(--input-border);
+    background: var(--card);
+  }
+  body.theme-dark .help-acc-item[open] {
+    border-color: rgba(78, 176, 190, 0.38);
+    background: var(--card-sub);
+  }
+  .help-acc-item summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .help-acc-item summary::-webkit-details-marker { display: none; }
+  .help-acc-item summary:active { opacity: 0.85; }
+  .help-acc-chevron {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease, color 0.16s ease;
+  }
+  .help-acc-item[open] .help-acc-chevron {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+  .help-acc-body {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--divider);
+    font-size: 12.2px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  body.theme-dark .help-acc-body {
+    color: rgba(204, 224, 229, 0.86);
+  }
+  .help-acc-body p { margin: 0 0 7px; }
+  .help-acc-body p:last-child { margin-bottom: 0; }
+  .help-acc-body ul {
+    margin: 4px 0 0;
+    padding-left: 16px;
+  }
+  .help-acc-body li { margin-bottom: 5px; }
+  .help-acc-body li:last-child { margin-bottom: 0; }
+  .help-acc-body strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+  .help-acc-body .ios-tip-box {
+    margin-top: 10px;
+  }
+  @media (max-width: 380px) {
+    .header-right { gap: 0; }
+    .theme-toggle { width: 32px; height: 32px; }
+    .sync-badge { padding: 0 5px; font-size: 11px; }
+  }
   .settings-section-label {
     font-size: 12.5px;
     font-weight: 700;
@@ -2582,6 +2681,7 @@
       <span id="syncText" class="sync-time">Готово</span>
     </button>
     <button type="button" id="themeToggleBtn" class="theme-toggle" onclick="toggleTheme()" aria-label="Увімкнути світлу тему" title="Увімкнути світлу тему"></button>
+    <button type="button" id="helpBtn" class="theme-toggle" onclick="openHelpModal()" aria-label="Довідка та інструкція" title="Довідка та інструкція"></button>
     <button type="button" id="settingsBtn" class="theme-toggle" onclick="openSettingsModal()" aria-label="Налаштування" title="Налаштування"></button>
   </div>
 </header>
@@ -3171,6 +3271,15 @@
       </div>
     </div>
 
+    <!-- Інструкція користувача (PDF) -->
+    <div class="settings-section">
+      <div class="settings-section-label">Довідка та інструкція</div>
+      <div class="settings-section-hint">Офіційний посібник з користування застосунком та OCR розпізнавання.</div>
+      <button type="button" class="btn-settings-danger-full btn-modal-primary" onclick="downloadUserManualPDF()" style="background:#185360;border-color:#185360;">
+        <span>Завантажити інструкцію (PDF)</span>
+      </button>
+    </div>
+
     <!-- 3. Скидання локального кешу та даних -->
     <div class="settings-section">
       <div class="settings-section-label">Локальний кеш і дані</div>
@@ -3186,6 +3295,112 @@
       <span id="settingsVersionLabel">Версія v2.0 (Cloud)</span>
       <span id="settingsLastSyncLabel">Синхр.: ще не було</span>
     </div>
+  </div>
+</div>
+
+<!-- Модальне вікно «Довідка та інструкція» -->
+<div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" style="z-index:320;">
+  <div class="modal-dialog">
+    <div class="settings-head">
+      <div id="helpModalTitle" class="modal-title">Довідка та інструкція</div>
+      <button type="button" id="helpCloseBtn" class="settings-close-btn" onclick="closeHelpModal()" aria-label="Закрити"></button>
+    </div>
+
+    <div class="help-acc-list">
+      <details class="help-acc-item" open>
+        <summary>
+          <span>1. Швидкий старт та перше налаштування</span>
+          <span class="help-acc-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </summary>
+        <div class="help-acc-body">
+          <p>Після першого запуску дані споживача порожні, а у вкладці <strong>«Дані»</strong> наведені шаблонні приклади — заповніть усі поля під свою оселю.</p>
+          <ul>
+            <li><strong>Крок 1 (Профіль):</strong> у вкладці «Огляд» натисніть олівець у картці «Дані споживача» та вкажіть рік, адресу й ПІБ.</li>
+            <li><strong>Крок 2 (Тарифи та рахунки):</strong> у вкладці «Дані» впишіть особові рахунки, актуальні тарифи, дати подачі та власні посилання на кабінети чи боти.</li>
+            <li><strong>Крок 3 (Хмара):</strong> у «Налаштуваннях» підключіть Google Диск — на екрані попередження Google натисніть <em>Додатково → Перейти на сторінку...</em> і поставте галочку дозволу на збереження даних застосунку.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="help-acc-item">
+        <summary>
+          <span>2. Вкладка «Огляд» та звіт у Excel (.csv)</span>
+          <span class="help-acc-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </summary>
+        <div class="help-acc-body">
+          <p>На головному екрані відображаються <strong>річна сума</strong>, <strong>кількість закритих місяців</strong> і <strong>середній платіж</strong>, а також графіки витрат по місяцях і розподіл сум та обсягів за кожною послугою.</p>
+          <p>Кнопка <strong>«Excel (.csv) — повний звіт»</strong> вивантажує готову річну таблицю з профілем, тарифами та всіма 12 місяцями для відкриття в Excel або друку.</p>
+        </div>
+      </details>
+
+      <details class="help-acc-item">
+        <summary>
+          <span>3. Фото-сканер лічильників (OCR)</span>
+          <span class="help-acc-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </summary>
+        <div class="help-acc-body">
+          <p>У вкладці <strong>«Платіж»</strong> натисніть іконку камери біля потрібного лічильника, щоб зробити фото або вибрати знімок із галереї.</p>
+          <p>Підтягніть рамку-приціл навколо <strong>лише чорних цифр до коми</strong> (без червоних часток, логотипів і серійного номера) та натисніть <strong>«Розпізнати виділене»</strong>.</p>
+          <p>Для найкращої точності фотографуйте при хорошому освітленні без різких відблисків спалаху на склі.</p>
+        </div>
+      </details>
+
+      <details class="help-acc-item">
+        <summary>
+          <span>4. Поле «Інше (грн)» — борг (+) або переплата (-)</span>
+          <span class="help-acc-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </summary>
+        <div class="help-acc-body">
+          <ul>
+            <li><strong>Додатне значення</strong> (наприклад, <code>50.00</code>) — додає до нарахування борг, пеню або комісію.</li>
+            <li><strong>Від'ємне значення зі знаком мінус</strong> (наприклад, <code>-50.00</code>) — віднімає переплату або пільгу.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="help-acc-item">
+        <summary>
+          <span>5. Заміна лічильника (коли показники зменшилися)</span>
+          <span class="help-acc-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </summary>
+        <div class="help-acc-body">
+          <p>Якщо введені поточні цифри менші за попередні, автоматично відкриється вікно <strong>«Показники зменшилися»</strong>.</p>
+          <p>Оберіть пункт <strong>«Заміна лічильника»</strong>, вкажіть дату заміни, останні показники старого приладу, початкові нового (зазвичай <code>0</code>), за потреби заводський номер, і натисніть <strong>«Підтвердити»</strong>.</p>
+          <p>У поточному місяці споживання порахується за старим і новим приладами разом, а наступного місяця в поле «Попередні» автоматично підтягнеться новий показник.</p>
+        </div>
+      </details>
+
+      <details class="help-acc-item">
+        <summary>
+          <span>6. Вкладка «Дані» — заповнення полів та керування послугами</span>
+          <span class="help-acc-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </summary>
+        <div class="help-acc-body">
+          <ul>
+            <li>Натисніть олівець у картці послуги, щоб задати особовий рахунок, тариф, для води — також фіксовану плату <strong>«Стоки (грн)»</strong>, власні числа місяця подачі та посилання для кнопки <strong>«Подати показники»</strong>.</li>
+            <li>Зміна тарифу діє <strong>лише для нових розрахунків</strong> і не перераховує вже закриті місяці.</li>
+            <li>Кнопка <strong>«+ Додати послугу»</strong> дозволяє додати інтернет, ОСББ, домофон або інші регулярні платежі.</li>
+            <li>Кнопка <strong>«Послуги»</strong> вгорі дозволяє вимкнути непотрібні послуги перемикачем.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="help-acc-item">
+        <summary>
+          <span>7. Хмарна синхронізація, копії .json та безпека даних</span>
+          <span class="help-acc-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </summary>
+        <div class="help-acc-body">
+          <p>Кнопки <strong>«Оновити»</strong> і <strong>«Зберегти»</strong> внизу вкладки «Дані» примусово синхронізують базу з Google Диском.</p>
+          <p>Кнопка <strong>«Копія .json»</strong> зберігає в «Завантаження» єдиний файл з усіма даними (профіль, тарифи, рахунки, посилання, історія місяців), без залежності від інтернету — зручно для перенесення на інший пристрій. Кнопка <strong>«Відновити з копії»</strong> повертає всі налаштування й квитанції.</p>
+          <div class="ios-tip-box">
+            <strong>Пам'ятка безпеки даних:</strong> Якщо Google Диск не підключений, усі записи зберігаються лише в пам'яті браузера. Видалення іконки APK на Android дані не стирає, але очищення даних браузера Chrome/Safari або скидання телефону видалить локальну базу назавжди. Завжди підключайте Google Диск або регулярно зберігайте резервний файл кнопкою "Копія .json".
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <button type="button" class="btn-modal btn-modal-primary" style="width:100%;flex-shrink:0;" onclick="closeHelpModal()">Зрозуміло</button>
   </div>
 </div>
 
@@ -3279,6 +3494,7 @@ const ICONS = {
   camera: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
   fileText: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
   settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+  help: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
   sliders: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>',
   eye: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
   eyeOff: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>',
@@ -3319,6 +3535,8 @@ function mountStaticIcons() {
     waterCameraBtn: ICONS.camera,
     settingsBtn: ICONS.settings,
     settingsCloseBtn: ICONS.x,
+    helpBtn: ICONS.help,
+    helpCloseBtn: ICONS.x,
     servicesVisCloseBtn: ICONS.x,
     resetLocalBtnIco: ICONS.trash,
     manageServicesBtn: ICONS.sliders + '<span>Послуги</span><span class="srv-filter-badge" id="manageServicesBadge">0</span>',
@@ -6334,6 +6552,17 @@ function closeSettingsModal() {
   if (modal) modal.classList.remove("open");
 }
 
+function openHelpModal() {
+  if (typeof triggerHaptic === "function") triggerHaptic("light");
+  const modal = document.getElementById("helpModal");
+  if (modal) modal.classList.add("open");
+}
+
+function closeHelpModal() {
+  const modal = document.getElementById("helpModal");
+  if (modal) modal.classList.remove("open");
+}
+
 async function handleSettingsDriveAction() {
   if (isDriveConnected()) {
     await disconnectGoogleDrive();
@@ -6417,6 +6646,12 @@ async function resetLocalCacheAndData() {
       if (e.target === modal) closeSettingsModal();
     });
   }
+  const helpModal = document.getElementById("helpModal");
+  if (helpModal) {
+    helpModal.addEventListener("click", (e) => {
+      if (e.target === helpModal) closeHelpModal();
+    });
+  }
   const visModal = document.getElementById("servicesVisibilityModal");
   if (visModal) {
     visModal.addEventListener("click", (e) => {
@@ -6434,6 +6669,9 @@ async function resetLocalCacheAndData() {
     const confirmOpen = document.getElementById("confirmModal")?.classList.contains("open");
     if (!confirmOpen && modal?.classList.contains("open")) {
       closeSettingsModal();
+    }
+    if (!confirmOpen && helpModal?.classList.contains("open")) {
+      closeHelpModal();
     }
     if (!confirmOpen && visModal?.classList.contains("open")) {
       closeServicesVisibilityModal();
@@ -8085,6 +8323,118 @@ async function buildReceiptPDF(targetMonthIdx) {
   const safePeriod = `${monthData.name}_${appData.profile.year}`.replace(/\s+/g, "_");
   const fileName = `Kvitantsia_${safePeriod}.pdf`;
   return { doc, monthData, visibleReceiptTotal, fileName };
+}
+
+function downloadUserManualPDF() {
+  triggerHaptic("light");
+  const W = 1240;
+  const H = 1754;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "#185360";
+  ctx.fillRect(0, 0, W, 20);
+
+  let y = 80;
+  ctx.fillStyle = "#0f2329";
+  ctx.font = "800 42px sans-serif";
+  ctx.fillText("ДіМій · Інструкція користувача v2.0 (Cloud)", 80, y);
+
+  y += 50;
+  ctx.fillStyle = "#506970";
+  ctx.font = "600 20px sans-serif";
+  ctx.fillText("Офіційний посібник з обліку комунальних послуг, OCR розпізнавання та хмарного бекапу", 80, y);
+
+  y += 45;
+  ctx.fillStyle = "#d5e1e5";
+  ctx.fillRect(80, y, W - 160, 2);
+
+  y += 45;
+  const sections = [
+    {
+      title: "1. Загальний огляд та навігація",
+      items: [
+        "• Вкладка «Огляд»: зведені підсумки року, діаграма споживання по місяцях та експорт повного звіту у форматі Excel (.csv).",
+        "• Вкладка «Платіж»: облік показників, розрахунок сум, управління власними послугами та квитанції PDF.",
+        "• Вкладка «Дані»: хмарний бекап та управління резервними копіями .json."
+      ]
+    },
+    {
+      title: "2. Розумне розпізнавання (OCR) за допомогою камери",
+      items: [
+        "• Інтерактивна рамка-приціл: при скануванні лічильника з'явиться рамка, яку можна перетягувати та змінювати в розмірах.",
+        "• Залишайте в рамці лише чорні цифри лічильника, ігноруючи червону зону (дробові частини) та серійний номер.",
+        "• Автоматичний HSV-фільтр коректно розпізнає лічильники з суцільною червоною рамкою (наприклад, ecomess)."
+      ]
+    },
+    {
+      title: "3. Хмарний бекап через Google Диск (appDataFolder)",
+      items: [
+        "• Натисніть «Підключити Google Диск (автобекап)» у вкладці «Дані» або в Налаштуваннях.",
+        "• Використовується безпечна авторизація Google Identity Services із доступом лише до власної прихованої папки.",
+        "• Автоматичне збереження при зміні даних, тихе фонове оновлення токена та захист від конфліктів при першому вході."
+      ]
+    },
+    {
+      title: "4. Локальні файли та безпека даних",
+      items: [
+        "• Кнопка «Копія .json» створює резервну копію всієї бази. При першому експорті з'явиться застереження.",
+        "• Зелений індикатор ● Зміни підказує, якщо після останнього експорту впроваджено нові дані.",
+        "• Кнопка «Відновити з копії» дозволяє завантажити базу .json, а кнопка скидання очищає кеш лише на пристрої."
+      ]
+    },
+    {
+      title: "5. Встановлення як мобільний додаток (PWA / TWA / iOS)",
+      items: [
+        "• Android: можливість створення APK (Trusted Web Activity) через PWABuilder за допомогою manifest.json та sw.js.",
+        "• iOS (Safari): додайте застосунок на екран через меню «Поділитися → На початковий екран» для роботи в режимі PWA."
+      ]
+    }
+  ];
+
+  sections.forEach(sec => {
+    ctx.fillStyle = "#185360";
+    ctx.font = "800 24px sans-serif";
+    ctx.fillText(sec.title, 80, y);
+    y += 34;
+
+    sec.items.forEach(item => {
+      ctx.fillStyle = "#223b42";
+      ctx.font = "500 18px sans-serif";
+      ctx.fillText(item, 100, y);
+      y += 28;
+    });
+    y += 20;
+  });
+
+  ctx.fillStyle = "#7a9399";
+  ctx.font = "500 16px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Застосунок «ДіМій» · Офіційний посібник користувача v2.0", W / 2, H - 60);
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showToast("Помилка: jsPDF не завантажено");
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageW = 210;
+  const pageH = 297;
+  const ratio = Math.min(pageW / W, pageH / H);
+  const drawW = W * ratio;
+  const drawH = H * ratio;
+  const offsetX = (pageW - drawW) / 2;
+
+  const imgData = canvas.toDataURL("image/png");
+  doc.addImage(imgData, "PNG", offsetX, 0, drawW, drawH, undefined, "FAST");
+  doc.save("Dimiy_User_Manual_v2.0.pdf");
+  showToast("Інструкцію PDF збережено!");
 }
 
 async function generateReceiptPDF(targetMonthIdx) {
