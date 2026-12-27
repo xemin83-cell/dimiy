@@ -3271,15 +3271,6 @@
       </div>
     </div>
 
-    <!-- Інструкція користувача (PDF) -->
-    <div class="settings-section">
-      <div class="settings-section-label">Довідка та інструкція</div>
-      <div class="settings-section-hint">Офіційний посібник з користування застосунком та OCR розпізнавання.</div>
-      <button type="button" class="btn-settings-danger-full btn-modal-primary" onclick="downloadUserManualPDF()" style="background:#185360;border-color:#185360;">
-        <span>Завантажити інструкцію (PDF)</span>
-      </button>
-    </div>
-
     <!-- 3. Скидання локального кешу та даних -->
     <div class="settings-section">
       <div class="settings-section-label">Локальний кеш і дані</div>
@@ -3644,11 +3635,12 @@ const GDRIVE_LEGACY_CONNECTED_KEY = "dimiy_gdrive_connected";
 const GDRIVE_TOKEN_KEY = "dimiy_gdrive_access_token";
 const GDRIVE_EXPIRES_KEY = "dimiy_gdrive_expires_at";
 const GDRIVE_ACCOUNT_KEY = "dimiy_gdrive_account";
+const GDRIVE_EMAIL_KEY = "gdrive_user_email";
 const GDRIVE_FILE_ID_KEY = "dimiy_gdrive_file_id";
 const JSON_WARNING_KEY = "dimiy_json_warning_accepted";
 const JSON_EXPORTED_SIG_KEY = "dimiy_json_exported_sig";
 const IOS_TIP_SHOWN_KEY = "dimiy_ios_safari_tip_shown";
-const TOKEN_REFRESH_MARGIN_MS = 2 * 60 * 1000; // 2 хвилини запасу
+const TOKEN_REFRESH_MARGIN_MS = 3 * 60 * 1000; // 3 хвилини запасу
 
 let driveAccessToken = null;
 let driveTokenExpiresAt = 0;
@@ -3702,6 +3694,25 @@ function isStoredTokenFresh() {
 
 loadStoredDriveToken();
 
+function getStoredDriveEmail() {
+  try {
+    const email = (localStorage.getItem(GDRIVE_EMAIL_KEY) || "").trim();
+    if (email) return email;
+    const legacy = (localStorage.getItem(GDRIVE_ACCOUNT_KEY) || "").trim();
+    return legacy.includes("@") ? legacy : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function saveStoredDriveEmail(email) {
+  try {
+    const clean = String(email || "").trim();
+    if (clean) localStorage.setItem(GDRIVE_EMAIL_KEY, clean);
+    else localStorage.removeItem(GDRIVE_EMAIL_KEY);
+  } catch (e) {}
+}
+
 function isDriveConnected() {
   try {
     return localStorage.getItem(GDRIVE_CONNECTED_KEY) === "true" ||
@@ -3715,19 +3726,22 @@ function setDriveConnectedMeta(connected, accountLabel) {
     if (connected) {
       localStorage.setItem(GDRIVE_CONNECTED_KEY, "true");
       if (accountLabel !== undefined && accountLabel !== null && accountLabel !== "") {
-        localStorage.setItem(GDRIVE_ACCOUNT_KEY, String(accountLabel));
+        const label = String(accountLabel).trim();
+        localStorage.setItem(GDRIVE_ACCOUNT_KEY, label);
+        if (label.includes("@")) saveStoredDriveEmail(label);
       }
     } else {
       localStorage.removeItem(GDRIVE_CONNECTED_KEY);
       localStorage.removeItem(GDRIVE_LEGACY_CONNECTED_KEY);
       localStorage.removeItem(GDRIVE_ACCOUNT_KEY);
+      localStorage.removeItem(GDRIVE_EMAIL_KEY);
       localStorage.removeItem(GDRIVE_FILE_ID_KEY);
       clearStoredDriveToken();
     }
   } catch (e) {}
 }
 function getDriveAccountLabel() {
-  try { return (localStorage.getItem(GDRIVE_ACCOUNT_KEY) || "").trim(); } catch (e) { return ""; }
+  try { return (localStorage.getItem(GDRIVE_ACCOUNT_KEY) || getStoredDriveEmail() || "").trim(); } catch (e) { return ""; }
 }
 function getCachedDriveFileId() {
   try { return (localStorage.getItem(GDRIVE_FILE_ID_KEY) || "").trim(); } catch (e) { return ""; }
@@ -3741,17 +3755,17 @@ function setCachedDriveFileId(id) {
 
 const DEFAULT_DATA = {
   profile: {
-    year: 2027,
-    address: "м. ЧЕРНІВЦІ, вул. Ірини Вільде буд. 4, кв. 7",
-    owner: "ДРИЩАН Наталія Іванівна"
+    year: new Date().getFullYear(),
+    address: "",
+    owner: ""
   },
   tariffs: [
-    { code: "light", name: "Електроенергія", style: "srv-light", rate: 4.32, account: "333077", hint: "з 30 по 3 число (Кабінет)", url: "https://my.soe.com.ua/" },
-    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 8.00, account: "400140728", hint: "з 1 по 5 число (Застосунок КУБ)", url: "https://my.gas.ua/" },
-    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 244.17, account: "1600182439", hint: "Фіксований щомісячний платіж", url: "" },
-    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 63.56, account: "4198", hint: "Щомісяця (Бот GKH.IN.UA)", url: "https://vodokanal.cv.ua/" },
-    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 36.58, account: "4198", hint: "Фіксована складова до води", url: "" },
-    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 299.99, account: "22600", hint: "Фіксований щомісячний платіж", url: "" }
+    { code: "light", name: "Електроенергія", style: "srv-light", rate: 0, account: "", hint: "Вкажіть дату та кабінет", url: "" },
+    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 0, account: "", hint: "Вкажіть дату та кабінет", url: "" },
+    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" },
+    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 0, account: "", hint: "Вкажіть дату та кабінет", url: "" },
+    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 0, account: "", hint: "Фіксована складова до води", url: "" },
+    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" }
   ],
   months: [],
   pendingSync: false,
@@ -4133,7 +4147,11 @@ async function requestDriveAccessToken(promptMode = "") {
   return new Promise((resolve, reject) => {
     tokenRequestQueue.push({ resolve, reject });
     try {
-      client.requestAccessToken({ prompt: promptMode });
+      const reqOpts = { prompt: promptMode };
+      if (promptMode !== "select_account") {
+        reqOpts.hint = getStoredDriveEmail() || "";
+      }
+      client.requestAccessToken(reqOpts);
     } catch (err) {
       tokenRequestQueue.pop();
       reject(err);
@@ -4144,11 +4162,24 @@ async function requestDriveAccessToken(promptMode = "") {
 async function getValidDriveToken({ interactive = false, promptMode = "" } = {}) {
   if (!driveAccessToken) loadStoredDriveToken();
   if (isStoredTokenFresh()) return driveAccessToken;
+  if (!interactive) {
+    const err = new Error("Токен Google Диску очікує оновлення");
+    err.oauthError = "token_expired_silent";
+    throw err;
+  }
   try {
-    return await requestDriveAccessToken(promptMode || "");
+    const token = await requestDriveAccessToken(promptMode || "");
+    if (!getStoredDriveEmail()) {
+      fetchDriveAccountInfo().catch(() => {});
+    }
+    return token;
   } catch (err) {
-    if (interactive && promptMode === "") {
-      return await requestDriveAccessToken("select_account");
+    if (promptMode === "") {
+      const token = await requestDriveAccessToken("select_account");
+      if (!getStoredDriveEmail()) {
+        fetchDriveAccountInfo().catch(() => {});
+      }
+      return token;
     }
     throw err;
   }
@@ -4162,8 +4193,13 @@ async function driveFetch(url, options = {}, { interactive = false, allowRetry =
   };
   const res = await fetchWithTimeout(url, { ...options, headers }, timeoutMs);
   if (res.status === 401 && allowRetry) {
-    // Токен прострочений — очищаємо, автоматично оновлюємо через prompt: '' та повторюємо запит
     clearStoredDriveToken();
+    if (!interactive) {
+      const err = new Error("Токен Google Диску очікує оновлення");
+      err.oauthError = "token_expired_silent";
+      throw err;
+    }
+    // Токен прострочений під час кліку користувача — тихо оновлюємо з підказкою email та повторюємо запит
     const freshToken = await requestDriveAccessToken("");
     const retryHeaders = {
       ...(options.headers || {}),
@@ -4175,19 +4211,39 @@ async function driveFetch(url, options = {}, { interactive = false, allowRetry =
 }
 
 async function fetchDriveAccountInfo() {
+  let label = "";
   try {
     const res = await driveFetch(
       "https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)",
       {},
-      { interactive: false, allowRetry: true, timeoutMs: 12000 }
+      { interactive: false, allowRetry: false, timeoutMs: 12000 }
     );
-    if (!res.ok) return "";
-    const json = await res.json();
-    const u = json && json.user;
-    if (u && u.emailAddress) return String(u.emailAddress);
-    if (u && u.displayName) return String(u.displayName);
+    if (res.ok) {
+      const json = await res.json();
+      const u = json && json.user;
+      if (u && u.emailAddress) {
+        saveStoredDriveEmail(u.emailAddress);
+        return String(u.emailAddress);
+      }
+      if (u && u.displayName) label = String(u.displayName);
+    }
   } catch (_) {}
-  return "";
+  try {
+    const res = await driveFetch(
+      "https://www.googleapis.com/oauth2/v3/userinfo",
+      {},
+      { interactive: false, allowRetry: false, timeoutMs: 10000 }
+    );
+    if (res.ok) {
+      const info = await res.json();
+      if (info && info.email) {
+        saveStoredDriveEmail(info.email);
+        return String(info.email);
+      }
+      if (!label && info && info.name) label = String(info.name);
+    }
+  } catch (_) {}
+  return label;
 }
 
 async function findCloudDbFile(interactive = false) {
@@ -4366,6 +4422,7 @@ async function connectGoogleDrive() {
       const choice = await showCloudConflictDialog(cloudDateStr, cloudMonthsCount, localMonthsCount);
       if (choice === "cancel") {
         clearStoredDriveToken();
+        saveStoredDriveEmail("");
         setSyncStatus(navigator.onLine ? "online" : "offline", "Локально");
         showToast("Підключення скасовано — дані не змінено");
         return;
@@ -4433,7 +4490,8 @@ async function disconnectGoogleDrive() {
   showToast("Google Диск відключено");
 }
 
-async function pushToCloud(manual = false) {
+async function pushToCloud(manual = false, _deletedName = null, allowTokenRefresh = false) {
+  const canRefreshToken = Boolean(manual || allowTokenRefresh);
   if (!isDriveConnected()) {
     if (manual) {
       await connectGoogleDrive();
@@ -4448,6 +4506,14 @@ async function pushToCloud(manual = false) {
     saveLocal(false);
     setSyncStatus("offline", "Офлайн (в черзі)");
     if (manual) showToast("Немає інтернету. Дані збережено локально.");
+    return;
+  }
+
+  // У фоновому режимі не викликаємо вікно входу, якщо токен прострочений
+  if (!canRefreshToken && !isStoredTokenFresh()) {
+    appData.pendingSync = true;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
+    setSyncStatus("online", "Автобекап (очікує)");
     return;
   }
 
@@ -4468,10 +4534,10 @@ async function pushToCloud(manual = false) {
   try {
     let fileId = getCachedDriveFileId();
     if (!fileId) {
-      const found = await findCloudDbFile(manual);
+      const found = await findCloudDbFile(canRefreshToken);
       fileId = found ? found.id : "";
     }
-    await uploadCloudDbFile(buildCloudPayload(), fileId, manual);
+    await uploadCloudDbFile(buildCloudPayload(), fileId, canRefreshToken);
     appData.pendingSync = false;
     lastAutoPullAt = Date.now();
     setSyncStatus("online", "Збережено", true);
@@ -4483,6 +4549,10 @@ async function pushToCloud(manual = false) {
   } catch (err) {
     appData.pendingSync = true;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
+    if (err && err.oauthError === "token_expired_silent") {
+      setSyncStatus("online", "Автобекап (очікує)");
+      return;
+    }
     console.warn("pushToCloud failed:", err);
     setSyncStatus("offline", "Потрібен вхід");
     if (manual) showToast("Не вдалося зберегти на Google Диск. Спробуйте ще раз.");
@@ -4501,6 +4571,11 @@ async function pullFromCloud(silent = false, isAuto = false) {
   if (!navigator.onLine) {
     setSyncStatus("offline", "Офлайн режим");
     if (!silent) showToast("Немає підключення до інтернету");
+    return;
+  }
+
+  if (isAuto && !isStoredTokenFresh()) {
+    setSyncStatus("online", "Автобекап (очікує)");
     return;
   }
 
@@ -4563,6 +4638,10 @@ async function pullFromCloud(silent = false, isAuto = false) {
       showToast("Підтягнуто свіжу копію з Google Диску");
     }
   } catch (err) {
+    if (err && err.oauthError === "token_expired_silent") {
+      setSyncStatus("online", "Автобекап (очікує)");
+      return;
+    }
     console.warn("pullFromCloud failed:", err);
     setSyncStatus("offline", "Локальний режим");
     if (!silent) showToast("Не вдалося оновити з Google Диску");
@@ -4575,6 +4654,10 @@ async function pullFromCloud(silent = false, isAuto = false) {
 function autoSyncCheck(force = false) {
   if (!navigator.onLine) return;
   if (!isDriveConnected()) return;
+  if (!isStoredTokenFresh()) {
+    setSyncStatus("online", "Автобекап (очікує)");
+    return;
+  }
   if (isSyncInFlight) return;
   if (appData.pendingSync) {
     pushToCloud(false);
@@ -5793,7 +5876,7 @@ function saveMonth() {
   renderStats();
 
   prepareNewMonthForm();
-  pushToCloud(false);
+  pushToCloud(false, null, true);
 }
 
 function showAnomalyModal(serviceId) {
@@ -8564,22 +8647,21 @@ if (navigator.onLine) {
   if (isDriveConnected()) {
     loadStoredDriveToken();
     if (isStoredTokenFresh()) {
-      // Дійсний access_token (>2 хв залишку) — одразу перемикаємось у «Онлайн» і працюємо без вікна входу
+      // Дійсний access_token (≥3 хв запасу) — працюємо «Онлайн» без вікон входу
       setSyncStatus("online", "Онлайн");
+      if (!getStoredDriveEmail()) {
+        fetchDriveAccountInfo().then(label => {
+          if (label) {
+            setDriveConnectedMeta(true, label);
+            updateCloudUI();
+          }
+        }).catch(() => {});
+      }
       if (appData.pendingSync) pushToCloud(false);
       else autoSyncCheck(true);
     } else {
-      // Токен відсутній або прострочений, але прапорець gdrive_connected === 'true' — тихе фонове оновлення
-      setSyncStatus("syncing", "Оновлення…");
-      requestDriveAccessToken("")
-        .then(() => {
-          setSyncStatus("online", "Онлайн");
-          if (appData.pendingSync) pushToCloud(false);
-          else autoSyncCheck(true);
-        })
-        .catch(() => {
-          setSyncStatus("online", "Хмара готова");
-        });
+      // Токен прострочений — НЕ відкриваємо вікно входу при старті; оновимо на вимогу при кліку
+      setSyncStatus("online", "Автобекап (очікує)");
     }
   } else {
     setSyncStatus("online", "Локально");
