@@ -655,6 +655,59 @@
   .ocr-status.error { color: #e11d48; }
   body.theme-dark .ocr-status.error { color: #fda4af; }
 
+  /* ==================== OCR CROPPER MODAL ==================== */
+  #ocrCropModal .modal-dialog {
+    max-width: 440px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 92dvh;
+    overflow: hidden;
+  }
+  .ocr-crop-hint {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.38;
+    color: var(--muted);
+  }
+  .ocr-crop-stage {
+    position: relative;
+    width: 100%;
+    height: min(56dvh, 380px);
+    background: #060e12;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #ocrCropCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .ocr-crop-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ocr-crop-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ocr-crop-actions .btn-modal {
+    width: 100%;
+    justify-content: center;
+    min-height: 42px;
+  }
+
   /* Підблок нового лічильника при заміні */
   .replacement-box {
     display: none;
@@ -3161,6 +3214,27 @@
       </div>
     </div>
     <button type="button" class="btn-modal btn-modal-primary" style="width:100%;" onclick="closeIosSafariTip()">Зрозуміло</button>
+  </div>
+</div>
+
+<!-- Інтерактивна рамка-приціл перед розпізнаванням цифр (OCR) -->
+<div id="ocrCropModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ocrCropTitle" style="z-index:340;">
+  <div class="modal-dialog">
+    <div class="settings-head" style="margin-bottom:0;padding-bottom:8px;">
+      <div id="ocrCropTitle" class="modal-title">Наведіть рамку на цифри</div>
+      <button type="button" id="ocrCropCloseBtn" class="settings-close-btn" aria-label="Закрити">✕</button>
+    </div>
+    <p class="ocr-crop-hint" id="ocrCropHint">Перетягніть рамку або потягніть за кутки, щоб лишити лише чорні цифри (без червоної зони та серійного номера).</p>
+    <div class="ocr-crop-stage" id="ocrCropStage">
+      <canvas id="ocrCropCanvas"></canvas>
+    </div>
+    <div class="ocr-crop-actions">
+      <button type="button" id="ocrCropConfirmBtn" class="btn-modal btn-modal-primary">Розпізнати виділене</button>
+      <div class="ocr-crop-actions-row">
+        <button type="button" id="ocrCropFullBtn" class="btn-modal btn-modal-outline">Усе фото</button>
+        <button type="button" id="ocrCropCancelBtn" class="btn-modal btn-modal-outline">Скасувати</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -6608,9 +6682,28 @@ const OCR_LIMITS = {
 };
 
 function isRedWindowPixel(r, g, b) {
-  // Яскраво-червоний або темно-червоний фон/рамка/цифри дробової частини
-  if (r > 105 && r > g * 1.32 && r > b * 1.32 && (r - Math.max(g, b)) >= 32) return true;
-  if (r > 72  && r > g * 1.55 && r > b * 1.55 && (r - Math.max(g, b)) >= 26) return true;
+  // HSV-подібна перевірка: чітко відрізняє яскраво/темно-червоні елементи лічильника від коричневого дерева й стін
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (max < 78 || delta < 28) return false;
+  const sat = delta / max;
+  if (sat < 0.34) return false;
+
+  // Обчислюємо тон (Hue) лише поблизу червоного (<= 17° або >= 340°), щоб не чіпати коричневий/оранжевий (> 20°)
+  let hue;
+  if (max === r) {
+    hue = ((g - b) / delta) * 60;
+    if (hue < 0) hue += 360;
+  } else if (max === g) {
+    return false;
+  } else {
+    hue = ((r - g) / delta + 4) * 60;
+  }
+  if (hue > 17 && hue < 340) return false;
+
+  if (r > 105 && r > g * 1.32 && r > b * 1.32) return true;
+  if (r > 78 && r > g * 1.55 && r > b * 1.55) return true;
   return false;
 }
 
@@ -6630,31 +6723,297 @@ function loadImageFromFile(file) {
   });
 }
 
+function openOcrCropModal(img, serviceId) {
+  return new Promise(resolve => {
+    const modal = document.getElementById("ocrCropModal");
+    const stage = document.getElementById("ocrCropStage");
+    const canvas = document.getElementById("ocrCropCanvas");
+    const hintEl = document.getElementById("ocrCropHint");
+    const confirmBtn = document.getElementById("ocrCropConfirmBtn");
+    const fullBtn = document.getElementById("ocrCropFullBtn");
+    const cancelBtn = document.getElementById("ocrCropCancelBtn");
+    const closeBtn = document.getElementById("ocrCropCloseBtn");
+    if (!modal || !stage || !canvas) { resolve({ mode: "full" }); return; }
+
+    if (hintEl) {
+      hintEl.textContent = serviceId === "water"
+        ? "Наведіть рамку лише на чорні цифри лічильника води (без червоних цифр, логотипу та серійного номера)."
+        : "Перетягніть рамку або потягніть за кутки, щоб лишити лише чорні цифри (без червоної зони та серійного номера).";
+    }
+
+    modal.classList.add("open");
+
+    const stageRect = stage.getBoundingClientRect();
+    const maxW = Math.max(220, Math.floor((stageRect.width || 340) - 4));
+    const maxH = Math.max(180, Math.floor((stageRect.height || 300) - 4));
+    const imgRatio = img.width / Math.max(1, img.height);
+
+    let cssW = maxW;
+    let cssH = Math.round(cssW / imgRatio);
+    if (cssH > maxH) {
+      cssH = maxH;
+      cssW = Math.round(cssH * imgRatio);
+    }
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.style.width = cssW + "px";
+    canvas.style.height = cssH + "px";
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    const ctx = canvas.getContext("2d");
+
+    // Стартова рамка по центру (зручна смужка під ряд цифр)
+    let box = {
+      x: Math.round(cssW * 0.12),
+      y: Math.round(cssH * 0.37),
+      w: Math.round(cssW * 0.76),
+      h: Math.round(cssH * 0.26)
+    };
+    const MIN_W = 48;
+    const MIN_H = 26;
+
+    const clampBox = () => {
+      box.w = Math.max(MIN_W, Math.min(cssW, box.w));
+      box.h = Math.max(MIN_H, Math.min(cssH, box.h));
+      box.x = Math.max(0, Math.min(cssW - box.w, box.x));
+      box.y = Math.max(0, Math.min(cssH - box.h, box.y));
+    };
+
+    const draw = () => {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+      ctx.drawImage(img, 0, 0, cssW, cssH);
+
+      // Затемнення за межами рамки-прицілу
+      ctx.fillStyle = "rgba(4, 10, 14, 0.56)";
+      ctx.fillRect(0, 0, cssW, box.y);
+      ctx.fillRect(0, box.y + box.h, cssW, cssH - (box.y + box.h));
+      ctx.fillRect(0, box.y, box.x, box.h);
+      ctx.fillRect(box.x + box.w, box.y, cssW - (box.x + box.w), box.h);
+
+      // Основна рамка
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+      // Тонка горизонтальна напрямна по центру
+      ctx.strokeStyle = "rgba(78, 176, 190, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(box.x + 8, box.y + box.h / 2);
+      ctx.lineTo(box.x + box.w - 8, box.y + box.h / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Яскраві кутики для зручного розтягування пальцем
+      const arm = Math.min(18, Math.floor(Math.min(box.w, box.h) * 0.42));
+      ctx.strokeStyle = "#4eb0be";
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = "round";
+      const corners = [
+        [box.x, box.y, 1, 1],
+        [box.x + box.w, box.y, -1, 1],
+        [box.x, box.y + box.h, 1, -1],
+        [box.x + box.w, box.y + box.h, -1, -1]
+      ];
+      corners.forEach(([cx, cy, dx, dy]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + dx * arm, cy);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx, cy + dy * arm);
+        ctx.stroke();
+      });
+      ctx.restore();
+    };
+
+    const getPoint = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
+    const hitTest = (px, py) => {
+      const cTol = 26;
+      const eTol = 16;
+      const nearL = Math.abs(px - box.x) <= cTol;
+      const nearR = Math.abs(px - (box.x + box.w)) <= cTol;
+      const nearT = Math.abs(py - box.y) <= cTol;
+      const nearB = Math.abs(py - (box.y + box.h)) <= cTol;
+
+      if (nearL && nearT) return "nw";
+      if (nearR && nearT) return "ne";
+      if (nearL && nearB) return "sw";
+      if (nearR && nearB) return "se";
+
+      const inX = px >= box.x - eTol && px <= box.x + box.w + eTol;
+      const inY = py >= box.y - eTol && py <= box.y + box.h + eTol;
+      if (inX && Math.abs(py - box.y) <= eTol) return "n";
+      if (inX && Math.abs(py - (box.y + box.h)) <= eTol) return "s";
+      if (inY && Math.abs(px - box.x) <= eTol) return "w";
+      if (inY && Math.abs(px - (box.x + box.w)) <= eTol) return "e";
+
+      if (px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h) return "move";
+      return "new";
+    };
+
+    let dragState = null;
+
+    const onPointerDown = (e) => {
+      e.preventDefault();
+      const pt = getPoint(e);
+      const mode = hitTest(pt.x, pt.y);
+      dragState = { mode, startX: pt.x, startY: pt.y, orig: { ...box } };
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    };
+
+    const onPointerMove = (e) => {
+      if (!dragState) return;
+      e.preventDefault();
+      const pt = getPoint(e);
+      const dx = pt.x - dragState.startX;
+      const dy = pt.y - dragState.startY;
+      const o = dragState.orig;
+
+      if (dragState.mode === "move") {
+        box.x = o.x + dx;
+        box.y = o.y + dy;
+      } else if (dragState.mode === "new") {
+        const nx = Math.min(dragState.startX, pt.x);
+        const ny = Math.min(dragState.startY, pt.y);
+        box.x = nx;
+        box.y = ny;
+        box.w = Math.max(MIN_W, Math.abs(dx));
+        box.h = Math.max(MIN_H, Math.abs(dy));
+      } else {
+        if (dragState.mode.includes("w")) {
+          const right = o.x + o.w;
+          box.x = Math.min(right - MIN_W, Math.max(0, o.x + dx));
+          box.w = right - box.x;
+        }
+        if (dragState.mode.includes("e")) {
+          box.w = Math.min(cssW - o.x, Math.max(MIN_W, o.w + dx));
+        }
+        if (dragState.mode.includes("n")) {
+          const bottom = o.y + o.h;
+          box.y = Math.min(bottom - MIN_H, Math.max(0, o.y + dy));
+          box.h = bottom - box.y;
+        }
+        if (dragState.mode.includes("s")) {
+          box.h = Math.min(cssH - o.y, Math.max(MIN_H, o.h + dy));
+        }
+      }
+      clampBox();
+      draw();
+    };
+
+    const onPointerUp = (e) => {
+      if (!dragState) return;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      dragState = null;
+    };
+
+    const cleanup = (result) => {
+      modal.classList.remove("open");
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerUp);
+      confirmBtn.removeEventListener("click", onConfirm);
+      fullBtn.removeEventListener("click", onFull);
+      cancelBtn.removeEventListener("click", onCancel);
+      closeBtn.removeEventListener("click", onCancel);
+      modal.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      resolve(result);
+    };
+
+    const onConfirm = () => {
+      triggerHaptic("light");
+      cleanup({
+        mode: "crop",
+        rect: {
+          x: box.x / cssW,
+          y: box.y / cssH,
+          w: box.w / cssW,
+          h: box.h / cssH
+        }
+      });
+    };
+    const onFull = () => {
+      triggerHaptic("light");
+      cleanup({ mode: "full" });
+    };
+    const onCancel = () => cleanup({ mode: "cancel" });
+    const onBackdrop = (e) => { if (e.target === modal) cleanup({ mode: "cancel" }); };
+    const onKey = (e) => { if (e.key === "Escape") cleanup({ mode: "cancel" }); };
+
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointermove", onPointerMove);
+    canvas.addEventListener("pointerup", onPointerUp);
+    canvas.addEventListener("pointercancel", onPointerUp);
+    confirmBtn.addEventListener("click", onConfirm);
+    fullBtn.addEventListener("click", onFull);
+    cancelBtn.addEventListener("click", onCancel);
+    closeBtn.addEventListener("click", onCancel);
+    modal.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+
+    draw();
+  });
+}
+
 function buildPreprocessedCanvas(img, options = {}) {
   const maxWidth = options.maxWidth || 1400;
+  const minWidth = options.minWidth || 0;
   const bandTop = options.bandTop || 0;
   const bandBottom = options.bandBottom || 1;
   const cropRedRight = options.cropRedRight !== false;
+  const binarize = Boolean(options.binarize);
 
-  const srcY = Math.floor(img.height * bandTop);
-  const srcH = Math.max(1, Math.floor(img.height * (bandBottom - bandTop)));
-  const scale = Math.min(1, maxWidth / img.width);
-  const w = Math.max(1, Math.round(img.width * scale));
+  let srcX, srcY, srcW, srcH;
+  if (options.cropRect) {
+    srcX = Math.max(0, Math.floor(img.width * options.cropRect.x));
+    srcY = Math.max(0, Math.floor(img.height * options.cropRect.y));
+    srcW = Math.max(1, Math.min(img.width - srcX, Math.floor(img.width * options.cropRect.w)));
+    srcH = Math.max(1, Math.min(img.height - srcY, Math.floor(img.height * options.cropRect.h)));
+  } else {
+    srcX = 0;
+    srcY = Math.floor(img.height * bandTop);
+    srcW = img.width;
+    srcH = Math.max(1, Math.floor(img.height * (bandBottom - bandTop)));
+  }
+
+  let scale = Math.min(1, maxWidth / srcW);
+  if (minWidth > 0 && srcW * scale < minWidth) {
+    scale = Math.min(3.5, minWidth / srcW);
+  }
+  const w = Math.max(1, Math.round(srcW * scale));
   const h = Math.max(1, Math.round(srcH * scale));
 
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(img, 0, srcY, img.width, srcH, 0, 0, w, h);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, w, h);
 
   const imageData = ctx.getImageData(0, 0, w, h);
   const data = imageData.data;
 
-  // 1. Знаходимо червоні пікселі (червоне віконце або червоні цифри після коми)
+  // 1. Знаходимо червоні пікселі та визначаємо їхній розподіл (тільки праворуч чи суцільна рамка)
   const colRed = new Uint32Array(w);
   const isRedMask = new Uint8Array(w * h);
   let totalRed = 0;
+  let leftRed = 0;
+  let rightRed = 0;
+  let topBandRed = 0;
+  let bottomBandRed = 0;
+  const leftEdge = Math.floor(w * 0.36);
+  const rightEdge = Math.floor(w * 0.56);
+  const topEdge = Math.floor(h * 0.22);
+  const bottomEdge = Math.floor(h * 0.78);
 
   for (let y = 0; y < h; y++) {
     const rowOff = y * w;
@@ -6664,20 +7023,33 @@ function buildPreprocessedCanvas(img, options = {}) {
         isRedMask[rowOff + x] = 1;
         colRed[x]++;
         totalRed++;
+        if (x < leftEdge) leftRed++;
+        if (x > rightEdge) rightRed++;
+        if (y < topEdge) topBandRed++;
+        if (y > bottomEdge) bottomBandRed++;
       }
     }
   }
 
-  // 2. Визначаємо, чи є праворуч суцільне червоне віконце (дробова частина лічильника)
+  const leftRedRatio = leftEdge * h > 0 ? leftRed / (leftEdge * h) : 0;
+  const rightRedRatio = (w - rightEdge) * h > 0 ? rightRed / ((w - rightEdge) * h) : 0;
+  const topBandRedRatio = w * topEdge > 0 ? topBandRed / (w * topEdge) : 0;
+  const bottomBandRedRatio = w * (h - bottomEdge) > 0 ? bottomBandRed / (w * (h - bottomEdge)) : 0;
+
+  // Якщо червоний колір огортає шкалу З ОБОХ БОКІВ (суцільна червона рамка/смуга, як у ecomess),
+  // НЕ обрізаємо праву половину — просто маскуємо червоне в білий фон, щоб не відрізати самі цифри!
+  const isSurroundingRedFrame =
+    (leftRedRatio > 0.015 && rightRedRatio > 0.015) ||
+    (topBandRedRatio > 0.14 && bottomBandRedRatio > 0.14);
+
+  // 2. Визначаємо, чи є праворуч суцільне червоне віконце (дробова частина барабанів)
   let cropX = w;
   let redCropped = false;
-  if (cropRedRight && totalRed > w * h * 0.004) {
-    // Шукаємо найлівіший стовпець червоної зони у правій частині (42%..98% ширини)
+  if (cropRedRight && !isSurroundingRedFrame && totalRed > w * h * 0.004) {
     const startSearch = Math.floor(w * 0.42);
     const endSearch = Math.floor(w * 0.98);
     const colThreshold = Math.max(3, Math.floor(h * 0.08));
 
-    // Згладжуємо сигнал по 5 стовпцях, щоб не реагувати на випадкову крапку
     let clusterStart = -1;
     let clusterCount = 0;
     let bestStart = -1;
@@ -6704,14 +7076,13 @@ function buildPreprocessedCanvas(img, options = {}) {
       bestWidth = clusterCount;
     }
 
-    // Не обрізаємо, якщо це лишить занадто вузьку смужку (<32%) або червона майже вся права половина
     if (bestStart >= Math.floor(w * 0.36) && bestWidth <= Math.floor(w * 0.52)) {
       cropX = Math.max(Math.floor(w * 0.32), bestStart - 3);
       redCropped = true;
     }
   }
 
-  // 3. Обчислюємо яскравість для автоконтрасту, одночасно замальовуючи червоні пікселі
+  // 3. Обчислюємо яскравість для автоконтрасту, одночасно ігноруючи замасковані червоні пікселі
   const lumHist = new Uint32Array(256);
   let lumSum = 0;
   let lumCount = 0;
@@ -6749,14 +7120,22 @@ function buildPreprocessedCanvas(img, options = {}) {
   }
   const range = Math.max(30, p95 - p5);
 
+  // Додатковий білий відступ навколо обрізаного фрагмента допомагає Tesseract стабільніше читати крайні цифри
+  const pad = options.cropRect ? 18 : 0;
+  const outW = cropX + pad * 2;
+  const outH = h + pad * 2;
   const outCanvas = document.createElement("canvas");
-  outCanvas.width = cropX;
-  outCanvas.height = h;
+  outCanvas.width = outW;
+  outCanvas.height = outH;
   const outCtx = outCanvas.getContext("2d");
+  outCtx.fillStyle = "#ffffff";
+  outCtx.fillRect(0, 0, outW, outH);
+
   const outData = outCtx.createImageData(cropX, h);
   const od = outData.data;
 
   // Заповнюємо фон білим, а цифри — темно-чорним
+  const binThreshold = 138;
   for (let y = 0; y < h; y++) {
     const rowOff = y * w;
     for (let x = 0; x < cropX; x++) {
@@ -6764,12 +7143,15 @@ function buildPreprocessedCanvas(img, options = {}) {
       const dstIdx = (y * cropX + x) * 4;
       let val;
       if (isRedMask[srcIdx]) {
-        val = 255; // Червону зону/цифри повністю приховуємо
+        val = 255; // Червону рамку та дробові цифри повністю перетворюємо на білий фон
       } else {
         const i = srcIdx * 4;
         const rawLum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
         const norm = Math.max(0, Math.min(255, ((rawLum - p5) / range) * 255));
         val = shouldInvert ? (255 - norm) : norm;
+        if (binarize) {
+          val = val < binThreshold ? 0 : 255;
+        }
       }
       od[dstIdx] = val;
       od[dstIdx + 1] = val;
@@ -6777,9 +7159,9 @@ function buildPreprocessedCanvas(img, options = {}) {
       od[dstIdx + 3] = 255;
     }
   }
-  outCtx.putImageData(outData, 0, 0);
+  outCtx.putImageData(outData, pad, pad);
 
-  return { canvas: outCanvas, redMasked, redCropped, inverted: shouldInvert };
+  return { canvas: outCanvas, redMasked, redCropped, isSurroundingRedFrame, inverted: shouldInvert };
 }
 
 function normalizeIntegerReading(raw) {
@@ -6803,7 +7185,7 @@ function extractMeterCandidates(ocrData) {
   const pushCandidate = (raw, conf, boxH, source) => {
     const clean = normalizeIntegerReading(raw);
     if (!clean) return;
-    // Лічильники мають до 8 цілих цифр; серійні номери (10-16 цифр) відсікаємо
+    // Лічильники мають до 8 цілих цифр; серійні номери (9-16 цифр) відсікаємо
     if (clean.length > 8) return;
     const key = clean + "|" + source;
     if (seen.has(key)) return;
@@ -6830,7 +7212,6 @@ function extractMeterCandidates(ocrData) {
     const lineWords = Array.isArray(line.words) ? line.words : [];
     const lineH = line.bbox ? Math.max(0, line.bbox.y1 - line.bbox.y0) : 0;
     if (lineWords.length >= 2) {
-      // Фільтруємо лише цифрові токени з подібною висотою та невеликим горизонтальним зазором
       const numericWords = lineWords
         .map(w => {
           const t = String(w.text || "").trim().replace(/[^0-9.,]/g, "");
@@ -6842,7 +7223,6 @@ function extractMeterCandidates(ocrData) {
       let run = [];
       const flushRun = () => {
         if (run.length >= 2) {
-          // Якщо всередині є розділювач крапка/кома — зупиняємось на ньому
           let joined = "";
           let confSum = 0;
           let maxH = 0;
@@ -6871,7 +7251,6 @@ function extractMeterCandidates(ocrData) {
         const refH = Math.max(prev.h, cur.h, 1);
         const gap = cur.x0 - prev.x1;
         const heightRatio = Math.min(prev.h, cur.h) / refH;
-        // Об'єднуємо лише якщо цифри стоять поруч (як комірки барабана) і мають подібний розмір
         if (gap >= -refH * 0.35 && gap <= refH * 1.45 && heightRatio >= 0.58 && prev.text.search(/[.,]/) === -1) {
           run.push(cur);
         } else {
@@ -6882,7 +7261,7 @@ function extractMeterCandidates(ocrData) {
       flushRun();
     }
 
-    // 3. Якщо Tesseract повернув цілий рядок без пробілу на кшталт "001135.02" або "001135"
+    // 3. Якщо Tesseract повернув цілий рядок без пробілу на кшталт "001135.02" або "0197"
     const rawLine = String(line.text || "");
     const parts = rawLine.match(/\d+(?:[.,]\d+)?/g) || [];
     parts.forEach(p => pushCandidate(p, line.confidence, lineH, "line"));
@@ -6897,7 +7276,7 @@ function extractMeterCandidates(ocrData) {
   return candidates;
 }
 
-function pickBestMeterReading(candidates, prevValue, serviceId, redDetected) {
+function pickBestMeterReading(candidates, prevValue, serviceId, redDetected, isManualCrop = false) {
   if (!candidates || candidates.length === 0) return null;
   const lim = OCR_LIMITS[serviceId] || OCR_LIMITS.light;
   const hasPrev = Number.isFinite(prevValue) && prevValue > 0;
@@ -6909,42 +7288,35 @@ function pickBestMeterReading(candidates, prevValue, serviceId, redDetected) {
     if (!Number.isFinite(value) || value < 0) return -1e9;
     let score = 0;
 
-    // Вищі цифри на фото — майже завжди саме барабан/екран лічильника
     if (height > 0) score += (height / maxHeight) * 35;
-
-    // Довіра Tesseract
     score += Math.min(100, Math.max(0, conf)) * 0.35;
-
-    // Невеликий пріоритет згрупованих цифр барабану
     if (source === "drum") score += 10;
 
-    // Довжина типового показника
     if (digits.length >= 4 && digits.length <= 7) score += 12;
-    else if (digits.length === 3) score += 4;
+    else if (digits.length === 3) score += isManualCrop ? 12 : 4;
     else if (digits.length <= 1) score -= 35;
-    else if (digits.length === 8) score -= 4;
+    else if (digits.length === 8) score -= 12;
 
     if (hasPrev) {
       const delta = value - prevValue;
       if (delta >= 0 && delta <= lim.softDelta) {
-        score += 120; // Ідеально збігається з попереднім показником!
+        score += 120;
       } else if (delta > lim.softDelta && delta <= lim.warnDelta) {
         score += 65;
       } else if (delta > lim.warnDelta && delta <= lim.hardDelta) {
         score -= 20;
       } else if (delta > lim.hardDelta) {
-        score -= 130; // Надто велике (найімовірніше серійний номер або зайві червоні цифри)
+        score -= 130;
       } else {
-        // Менше попереднього — можливо не вистачає цифри або рік випуску
         score -= 70;
       }
       const lenDiff = Math.abs(digits.length - prevLen);
       if (lenDiff === 0) score += 25;
       else if (lenDiff === 1 && delta >= 0) score += 10;
       else if (lenDiff >= 2) score -= 28;
-    } else {
-      // Без попереднього показника злегка занижуємо ймовірний рік (1995..2030)
-      if (digits.length === 4 && value >= 1995 && value <= 2030) score -= 18;
+    } else if (!isManualCrop) {
+      // Без попереднього показника та без ручного кадрування занижуємо роки (1995..2035)
+      if (digits.length === 4 && value >= 1995 && value <= 2035) score -= 28;
     }
 
     if (trimmedFlag) score -= 18;
@@ -6964,9 +7336,6 @@ function pickBestMeterReading(candidates, prevValue, serviceId, redDetected) {
     }
   }
 
-  // Якщо червону зону не вдалося визначити за кольором (темне/тьмяне фото),
-  // але знайдений кандидат різко перевищує попередні показники (наприклад 113502 при prev=1120),
-  // перевіряємо відсікання 1..3 останніх дробових цифр
   if (hasPrev && best && (best.value - prevValue) > lim.warnDelta && !redDetected) {
     for (const c of candidates) {
       if (c.digits.length >= prevLen + 1 && c.digits.length <= prevLen + 3) {
@@ -7021,15 +7390,30 @@ document.querySelectorAll('input[type="file"][id$="Camera"]').forEach(input => {
       return;
     }
 
+    let img;
+    try {
+      img = await loadImageFromFile(file);
+    } catch (err) {
+      statusEl.textContent = "Не вдалося відкрити фото. Спробуйте інше зображення.";
+      statusEl.className = "ocr-status error";
+      event.target.value = "";
+      return;
+    }
+
+    // Показуємо зручну рамку-приціл перед розпізнаванням
+    const cropChoice = await openOcrCropModal(img, serviceId);
+    if (!cropChoice || cropChoice.mode === "cancel") {
+      event.target.value = "";
+      return;
+    }
+
+    const isManualCrop = cropChoice.mode === "crop" && cropChoice.rect;
     statusEl.textContent = "Підготовка фото…";
     statusEl.className = "ocr-status";
     targetInput.disabled = true;
 
     let worker = null;
     try {
-      const img = await loadImageFromFile(file);
-      const pass1 = buildPreprocessedCanvas(img, { bandTop: 0, bandBottom: 1, cropRedRight: true });
-
       worker = await Tesseract.createWorker("eng", 1, {
         logger: m => {
           if (m.status === "recognizing text") {
@@ -7037,31 +7421,74 @@ document.querySelectorAll('input[type="file"][id$="Camera"]').forEach(input => {
           }
         }
       });
-      await worker.setParameters({
-        tessedit_char_whitelist: "0123456789., ",
-        preserve_interword_spaces: "1"
-      });
 
-      const res1 = await worker.recognize(pass1.canvas);
-      let candidates = extractMeterCandidates(res1.data);
-      let best = pickBestMeterReading(candidates, prevValue, serviceId, pass1.redMasked);
-      let redMaskedAny = pass1.redMasked;
+      const runPass = async (passOpts, psm, statusLabel) => {
+        if (statusLabel) statusEl.textContent = statusLabel;
+        await worker.setParameters({
+          tessedit_char_whitelist: "0123456789., ",
+          preserve_interword_spaces: "1",
+          tessedit_pageseg_mode: String(psm)
+        });
+        const prep = buildPreprocessedCanvas(img, passOpts);
+        const res = await worker.recognize(prep.canvas);
+        const cands = extractMeterCandidates(res.data);
+        const picked = pickBestMeterReading(cands, prevValue, serviceId, prep.redMasked, isManualCrop);
+        return { picked, prep };
+      };
 
-      // Якщо на повному фото результат сумнівний — пробуємо центральну смугу (де зазвичай табло)
-      if (!best || best.suspicious || best.digits.length < 3) {
-        statusEl.textContent = "Уточнення центру фото…";
-        const pass2 = buildPreprocessedCanvas(img, { bandTop: 0.22, bandBottom: 0.78, cropRedRight: true });
-        redMaskedAny = redMaskedAny || pass2.redMasked;
-        const res2 = await worker.recognize(pass2.canvas);
-        const candidates2 = extractMeterCandidates(res2.data);
-        const best2 = pickBestMeterReading(candidates2, prevValue, serviceId, redMaskedAny);
-        if (best2 && (!best || best2.score > best.score)) {
-          best = best2;
+      const passes = isManualCrop
+        ? [
+            {
+              opts: { cropRect: cropChoice.rect, minWidth: 960, maxWidth: 1500, cropRedRight: true },
+              psm: "7",
+              label: ""
+            },
+            {
+              opts: { cropRect: cropChoice.rect, minWidth: 960, maxWidth: 1500, cropRedRight: false },
+              psm: "6",
+              label: "Уточнення рамки…"
+            },
+            {
+              opts: { cropRect: cropChoice.rect, minWidth: 960, maxWidth: 1500, cropRedRight: false, binarize: true },
+              psm: "7",
+              label: "Підсилення контрасту…"
+            }
+          ]
+        : [
+            {
+              opts: { bandTop: 0, bandBottom: 1, cropRedRight: true },
+              psm: "3",
+              label: ""
+            },
+            {
+              opts: { bandTop: 0.22, bandBottom: 0.78, cropRedRight: true },
+              psm: "6",
+              label: "Уточнення центру фото…"
+            },
+            {
+              opts: { bandTop: 0, bandBottom: 1, cropRedRight: false, binarize: true },
+              psm: "6",
+              label: "Фільтрація червоної рамки…"
+            }
+          ];
+
+      let best = null;
+      let redMaskedAny = false;
+
+      for (let i = 0; i < passes.length; i++) {
+        const { picked, prep } = await runPass(passes[i].opts, passes[i].psm, passes[i].label);
+        redMaskedAny = redMaskedAny || prep.redMasked;
+        if (picked && (!best || picked.score > best.score)) {
+          best = picked;
+        }
+        // Зупиняємось, як тільки отримали надійний адекватний показник
+        if (best && !best.suspicious && !best.impossible && best.digits.length >= 3 && best.conf >= 62) {
+          break;
         }
       }
 
       if (!best || best.impossible) {
-        statusEl.textContent = "Не вдалося надійно зчитати цифри. Сфотографуйте ближче лише віконце лічильника або введіть вручну.";
+        statusEl.textContent = "Не вдалося надійно зчитати цифри. Наведіть рамку ближче лише на чорні цифри або введіть вручну.";
         statusEl.className = "ocr-status error";
       } else {
         triggerHaptic("medium");
@@ -7075,7 +7502,7 @@ document.querySelectorAll('input[type="file"][id$="Camera"]').forEach(input => {
           statusEl.textContent = `Розпізнано: ${best.digits} — перевірте (різко відрізняється від попередніх)`;
           statusEl.className = "ocr-status warn";
         } else if (redMaskedAny) {
-          statusEl.textContent = `Розпізнано: ${best.digits} (червоні цифри проігноровано)`;
+          statusEl.textContent = `Розпізнано: ${best.digits} (червону зону проігноровано)`;
           statusEl.className = "ocr-status success";
         } else {
           statusEl.textContent = `Розпізнано: ${best.digits}. Перевірте число.`;
