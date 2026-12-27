@@ -2535,7 +2535,7 @@
         <button type="button" id="cancelEditBtn" class="btn-pinned-cancel" style="display:none;" onclick="cancelMonthEdit()" aria-label="Скасувати редагування" title="Скасувати"></button>
         <button type="button" id="editLockedBtn" class="btn-pinned-soft" style="display:none;" onclick="unlockCurrentMonthEdit()"></button>
         <button type="button" id="saveMonthBtn" class="btn-pinned-primary" onclick="saveMonth()">Зберегти місяць</button>
-        <button type="button" id="generatePdfBtn" class="btn-pinned-cancel" onclick="shareReceiptPDF()" aria-label="Поділитися та надіслати квитанцію PDF" title="Поділитися та надіслати квитанцію PDF"></button>
+        <button type="button" id="generatePdfBtn" class="btn-pinned-cancel" onclick="shareReceiptPDF()" aria-label="Поділитися квитанцією" title="Поділитися квитанцією"></button>
       </div>
     </div>
 
@@ -3010,23 +3010,6 @@
 
 <script>
 /* ==================== ICONS ==================== */
-/* ==================== HAPTIC FEEDBACK (ТАКТИЛЬНИЙ ВІДГУК) ==================== */
-function triggerHaptic(type = "light") {
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-    try {
-      if (type === "success") {
-        navigator.vibrate([15, 60, 25]);
-      } else if (type === "medium") {
-        navigator.vibrate(18);
-      } else if (type === "selection") {
-        navigator.vibrate(8);
-      } else {
-        navigator.vibrate(12);
-      }
-    } catch (_) {}
-  }
-}
-
 const ICONS = {
   light: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>',
   gas: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
@@ -3144,6 +3127,18 @@ function showConfirmDialog({ title = "Підтвердження", message = "",
   });
 }
 
+/* ==================== HAPTIC FEEDBACK (ТАКТИЛЬНИЙ ВІДГУК) ==================== */
+function triggerHaptic(type = "light") {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    try {
+      if (type === "success") navigator.vibrate([15, 60, 25]);
+      else if (type === "medium") navigator.vibrate(18);
+      else if (type === "selection") navigator.vibrate(8);
+      else navigator.vibrate(12);
+    } catch (_) {}
+  }
+}
+
 /* ==================== THEME ==================== */
 const THEME_KEY = "komunalka_theme_v1";
 
@@ -3164,6 +3159,7 @@ function applyTheme(theme) {
 }
 
 function toggleTheme() {
+  triggerHaptic("light");
   const next = document.body.classList.contains("theme-dark") ? "light" : "dark";
   try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
   applyTheme(next);
@@ -3178,7 +3174,7 @@ try {
 
 /* ==================== DATA & SYNC ==================== */
 const APP_VERSION = "v16";
-const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzCFBq_hpjBfYZgT2y7ZwjdV_ugMjVqa-cCIhbqziUldThyjOUCpJp4vgEeniXVmw_5/exec";
+const DEFAULT_SCRIPT_URL = "";
 const STORAGE_KEY = "komunalka_cloud_v1";
 const SYNC_TOKEN_KEY = "dimiy_sync_token";
 const SCRIPT_URL_KEY = "dimiy_script_url";
@@ -3231,17 +3227,17 @@ function isInvalidTokenMessage(msg) {
 
 const DEFAULT_DATA = {
   profile: {
-    year: 2027,
-    address: "м. ЧЕРНІВЦІ, вул. Ірини Вільде буд. 4, кв. 7",
-    owner: "ДРИЩАН Наталія Іванівна"
+    year: new Date().getFullYear(),
+    address: "",
+    owner: ""
   },
   tariffs: [
-    { code: "light", name: "Електроенергія", style: "srv-light", rate: 4.32, account: "333077", hint: "з 30 по 3 число (Кабінет)", url: "https://my.soe.com.ua/" },
-    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 8.00, account: "400140728", hint: "з 1 по 5 число (Застосунок КУБ)", url: "https://my.gas.ua/" },
-    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 244.17, account: "1600182439", hint: "Фіксований щомісячний платіж", url: "" },
-    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 63.56, account: "4198", hint: "Щомісяця (Бот GKH.IN.UA)", url: "https://vodokanal.cv.ua/" },
-    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 36.58, account: "4198", hint: "Фіксована складова до води", url: "" },
-    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 299.99, account: "22600", hint: "Фіксований щомісячний платіж", url: "" }
+    { code: "light", name: "Електроенергія", style: "srv-light", rate: 0, account: "", hint: "Щомісячні показники лічильника", url: "" },
+    { code: "gas", name: "Природний газ", style: "srv-gas", rate: 0, account: "", hint: "Щомісячні показники лічильника", url: "" },
+    { code: "dist", name: "Розподіл (доставка) газу", style: "srv-dist", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" },
+    { code: "water", name: "Вода та водовідведення", style: "srv-water", rate: 0, account: "", hint: "Показники лічильника води", url: "" },
+    { code: "sewage", name: "Водовідведення (фікс. платіж)", style: "srv-water", rate: 0, account: "", hint: "Фіксована складова до води", url: "" },
+    { code: "garbage", name: "Вивіз побутових відходів", style: "srv-garbage", rate: 0, account: "", hint: "Фіксований щомісячний платіж", url: "" }
   ],
   months: [],
   pendingSync: false,
@@ -3794,6 +3790,7 @@ function switchTab(tab, btn, slideDir = "") {
   const meta = TAB_META[tab] ? tab : "title";
   const prevIdx = TAB_ORDER.indexOf(currentTabKey);
   const nextIdx = TAB_ORDER.indexOf(meta);
+  if (prevIdx !== nextIdx) triggerHaptic("selection");
   const resolvedDir = slideDir || (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx
     ? (nextIdx > prevIdx ? "next" : "prev")
     : "");
@@ -4019,6 +4016,7 @@ function copyAccount(idx) {
     return;
   }
   const flashCopied = () => {
+    triggerHaptic("light");
     showToast("Рахунок " + val + " скопійовано");
     const btn = document.getElementById("btn_copy_" + idx);
     if (btn) {
@@ -4396,13 +4394,16 @@ function stepMonth(delta) {
   const idx = MONTHS_ORDER.indexOf(sel.value);
   const nextIdx = Math.max(0, Math.min(11, (idx < 0 ? 0 : idx) + delta));
   if (nextIdx === idx) return;
+  triggerHaptic("selection");
   sel.value = MONTHS_ORDER[nextIdx];
   sel.dispatchEvent(new Event("change"));
 }
 
 function updatePinnedBarUI() {
   const mName = document.getElementById("mName").value;
-  const editIdx = parseInt(document.getElementById("editIndex").value, 10);
+  const editIdx = (typeof targetMonthIdx === "number" && targetMonthIdx >= 0)
+    ? targetMonthIdx
+    : parseInt(document.getElementById("editIndex").value, 10);
   const isEditingSaved = !isFormLocked && unlockedMonthIndex >= 0 && unlockedMonthIndex === editIdx;
   const lbl = document.getElementById("pinnedBarLabel");
   const saveBtn = document.getElementById("saveMonthBtn");
@@ -4943,6 +4944,7 @@ function saveMonth() {
   }
 
   saveLocal(true);
+  triggerHaptic("success");
   renderMonthsList();
   renderStats();
 
@@ -5048,6 +5050,7 @@ async function deleteMonth(idx) {
   const deletedName = target.name;
   appData.months.splice(idx, 1);
   saveLocal(true);
+  triggerHaptic("medium");
   renderMonthsList();
   renderStats();
   prepareNewMonthForm();
@@ -5106,6 +5109,7 @@ function renderMonthsList() {
           </div>
         </div>
         <div class="month-actions">
+          <button type="button" class="btn-icon-action" onclick="shareReceiptPDF(${idx})" aria-label="Поділитися квитанцією ${escapeHtml(m.name)}" title="Поділитися квитанцією">${ICONS.fileText}</button>
           <button type="button" class="btn-icon-action ${isEditingThis ? "is-saving" : ""}" onclick="${isEditingThis ? "cancelMonthEdit()" : `editMonth(${idx})`}" aria-label="${isEditingThis ? "Скасувати редагування " : "Редагувати "}${escapeHtml(m.name)}" title="${isEditingThis ? "Скасувати" : "Редагувати"}">${isEditingThis ? ICONS.x : ICONS.pencil}</button>
           <button type="button" class="btn-icon-action is-danger" onclick="deleteMonth(${idx})" aria-label="Видалити ${escapeHtml(m.name)}" title="Видалити">${ICONS.trash}</button>
         </div>
@@ -6464,6 +6468,7 @@ document.querySelectorAll('input[type="file"][id$="Camera"]').forEach(input => {
         statusEl.textContent = "Не вдалося надійно зчитати цифри. Сфотографуйте ближче лише віконце лічильника або введіть вручну.";
         statusEl.className = "ocr-status error";
       } else {
+        triggerHaptic("medium");
         targetInput.value = best.digits;
         if (isRep && activeRep) activeRep.newMeterCurr = Number(best.digits);
         recalc();
@@ -6542,59 +6547,10 @@ function fmtReceiptNum(v) {
     : num.toFixed(2).replace(/\.?0+$/, "").replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-async function shareReceiptPDF(targetMonthIdx) {
-  triggerHaptic("medium");
-  if (typeof window.jspdf === "undefined" || !window.jspdf.jsPDF) {
-    showToast("Модуль PDF ще не завантажився");
-    return;
-  }
-
-  try {
-    const result = await generateReceiptPDF(targetMonthIdx, true);
-    if (!result) return;
-
-    const { blob, fileName, monthData, total } = result;
-    const shareTitle = `Квитанція за ${monthData.name} ${appData.profile.year} р.`;
-    const shareText = `«ДіМій» — розрахунок комунальних за ${monthData.name} ${appData.profile.year}: разом до сплати ${total.toFixed(2)} грн.`;
-    const pdfFile = new File([blob], fileName, { type: "application/pdf" });
-
-    if (typeof navigator !== "undefined" && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-      await navigator.share({
-        title: shareTitle,
-        text: shareText,
-        files: [pdfFile]
-      });
-      triggerHaptic("success");
-      showToast("Поширено успішно!");
-      return;
-    }
-
-    if (typeof navigator !== "undefined" && navigator.share) {
-      await navigator.share({ title: shareTitle, text: shareText });
-      triggerHaptic("success");
-      showToast("Поширено успішно!");
-      return;
-    }
-
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = fileName;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(`${shareTitle}\n${shareText}`).catch(() => {});
-    }
-    showToast("Квитанцію збережено, текст скопійовано!");
-  } catch (err) {
-    if (err && (err.name === "AbortError" || String(err).includes("AbortError"))) return;
-    showToast("Не вдалося поділитися квитанцією");
-  }
-}
-
-async function generateReceiptPDF(targetMonthIdx, returnBlobOnly = false) {
+async function buildReceiptPDF(targetMonthIdx) {
   if (!window.jspdf || !window.jspdf.jsPDF) {
     showToast("Модуль PDF ще не завантажився");
-    return;
+    return null;
   }
 
   // Коротке очікування завантаження Manrope, не блокуючи офлайн-режим
@@ -6607,9 +6563,7 @@ async function generateReceiptPDF(targetMonthIdx, returnBlobOnly = false) {
     } catch (_) {}
   }
 
-  const editIdx = (typeof targetMonthIdx === "number" && targetMonthIdx >= 0)
-    ? targetMonthIdx
-    : parseInt(document.getElementById("editIndex").value, 10);
+  const editIdx = parseInt(document.getElementById("editIndex").value, 10);
   let monthData = null;
 
   if (editIdx >= 0 && appData.months[editIdx]) {
@@ -7107,16 +7061,50 @@ async function generateReceiptPDF(targetMonthIdx, returnBlobOnly = false) {
 
   const safePeriod = `${monthData.name}_${appData.profile.year}`.replace(/\s+/g, "_");
   const fileName = `Kvitantsia_${safePeriod}.pdf`;
-  if (returnBlobOnly) {
-    return {
-      blob: doc.output("blob"),
-      fileName,
-      monthData,
-      total: visibleReceiptTotal
-    };
-  }
-  doc.save(fileName);
+  return { doc, monthData, visibleReceiptTotal, fileName };
+}
+
+async function generateReceiptPDF(targetMonthIdx) {
+  triggerHaptic("light");
+  const res = await buildReceiptPDF(targetMonthIdx);
+  if (!res) return;
+  res.doc.save(res.fileName);
   showToast("Квитанцію PDF збережено!");
+}
+
+async function shareReceiptPDF(targetMonthIdx) {
+  triggerHaptic("medium");
+  const res = await buildReceiptPDF(targetMonthIdx);
+  if (!res) return;
+
+  const { doc, monthData, visibleReceiptTotal, fileName } = res;
+  const shareTitle = `Квитанція за ${monthData.name} ${appData.profile.year} р.`;
+  const shareText = `«ДіМій» — розрахунок комунальних за ${monthData.name} ${appData.profile.year}: разом до сплати ${fmtReceiptMoney(visibleReceiptTotal)} грн.`;
+
+  if (typeof navigator !== "undefined" && navigator.share) {
+    try {
+      const pdfBlob = doc.output("blob");
+      const file = new File([pdfBlob], fileName, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: shareTitle, text: shareText, files: [file] });
+        triggerHaptic("success");
+        showToast("Квитанцію надіслано!");
+        return;
+      }
+      await navigator.share({ title: shareTitle, text: shareText });
+      triggerHaptic("light");
+      showToast("Розрахунок надіслано!");
+      return;
+    } catch (err) {
+      if (err && (err.name === "AbortError" || String(err).includes("AbortError"))) return;
+    }
+  }
+
+  doc.save(fileName);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(`${shareTitle}\n${shareText}`).catch(() => {});
+  }
+  showToast("Квитанцію PDF збережено (поширення недоступне)");
 }
 
 function renderAll() {
