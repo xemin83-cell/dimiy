@@ -1763,7 +1763,7 @@
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
-    z-index: 220;
+    z-index: 480;
     padding: 9px 14px;
     border-radius: 12px;
     background: #10414d;
@@ -1895,7 +1895,7 @@
     box-shadow: 0 4px 12px rgba(225, 29, 72, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     color: #ffffff;
   }
-  #confirmModal { z-index: 320; }
+  #confirmModal { z-index: 470; }
 
   /* Модальне вікно налаштувань */
   #settingsModal .modal-dialog {
@@ -2187,6 +2187,195 @@
     font-weight: 600;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
+  }
+  .settings-license-watermark {
+    margin-top: 6px;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--muted);
+    opacity: 0.8;
+    text-align: center;
+    word-break: break-all;
+  }
+
+  /* Повноекранний екран активації ліцензії */
+  #licenseModal {
+    position: fixed;
+    inset: 0;
+    z-index: 450;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+    background:
+      radial-gradient(circle at 50% 18%, rgba(36, 131, 145, 0.22), transparent 52%),
+      linear-gradient(180deg, #091318 0%, #070e12 100%);
+    color: #e6f0f2;
+    overflow-y: auto;
+  }
+  #licenseModal.open {
+    display: flex;
+    animation: tabFadeIn 0.2s ease;
+  }
+  .license-card {
+    width: 100%;
+    max-width: 380px;
+    background: linear-gradient(155deg, #1b3038 0%, #102026 54%, #0b161b 100%);
+    border: 1px solid rgba(164, 200, 210, 0.24);
+    border-radius: 20px;
+    padding: 24px 20px 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #e6f0f2;
+  }
+  .license-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    text-align: center;
+  }
+  .license-logo-wrap {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #0d1d24;
+    border: 1px solid rgba(78, 176, 190, 0.34);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), 0 0 18px rgba(36, 131, 145, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .license-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .license-logo-fallback {
+    width: 34px;
+    height: 34px;
+    display: none;
+  }
+  .license-wordmark {
+    height: 26px;
+    width: auto;
+    color: #e6f0f2;
+    display: block;
+  }
+  .license-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #f2f7f8;
+    line-height: 1.25;
+    margin: 0;
+  }
+  .license-sub {
+    font-size: 12.2px;
+    color: rgba(182, 210, 218, 0.78);
+    line-height: 1.45;
+    margin: 0;
+  }
+  .license-field {
+    margin-bottom: 12px;
+  }
+  .license-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c8dde2;
+    margin-bottom: 5px;
+  }
+  .license-field input {
+    width: 100%;
+    height: 44px;
+    padding: 0 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(164, 200, 210, 0.3);
+    background: linear-gradient(155deg, #1b2e35 0%, #0d1a1f 100%);
+    color: #f2f7f8;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .license-field input::placeholder {
+    color: rgba(162, 194, 202, 0.45);
+    font-weight: 500;
+  }
+  .license-field input:focus {
+    border-color: #4eb0be;
+    box-shadow: 0 0 0 3px rgba(78, 176, 190, 0.22);
+  }
+  #licenseKeyInput {
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    text-transform: uppercase;
+  }
+  .license-error {
+    display: none;
+    margin: 4px 0 12px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(244, 63, 94, 0.4);
+    background: rgba(244, 63, 94, 0.14);
+    color: #fecdd3;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .license-error.is-visible { display: block; }
+  .license-submit-btn {
+    width: 100%;
+    height: 46px;
+    border-radius: 12px;
+    border: 1px solid rgba(173, 228, 236, 0.42);
+    background: linear-gradient(155deg, #329eae 0%, #248391 52%, #154e59 100%);
+    box-shadow: 0 0 16px rgba(38, 128, 144, 0.34), 0 6px 14px rgba(4, 10, 13, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    color: #f2f7f8;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .license-submit-btn:active { transform: scale(0.98); }
+  .license-submit-btn:disabled { opacity: 0.65; cursor: wait; }
+  .license-restore-box {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(164, 200, 210, 0.14);
+    text-align: center;
+  }
+  .license-restore-label {
+    font-size: 11px;
+    color: rgba(162, 194, 202, 0.68);
+    margin-bottom: 8px;
+  }
+  .license-restore-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .license-restore-btn {
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid rgba(164, 200, 210, 0.22);
+    background: rgba(255, 255, 255, 0.04);
+    color: #c9dfe4;
+    font-size: 11.2px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 8px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .license-restore-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(164, 200, 210, 0.35);
+  }
+  body.license-locked {
+    overflow: hidden;
   }
 
   /* Модальне вікно видимості послуг */
@@ -3332,6 +3521,7 @@
       <span id="settingsVersionLabel">Версія v2.0 (Cloud)</span>
       <span id="settingsLastSyncLabel">Синхр.: ще не було</span>
     </div>
+    <div id="settingsLicenseWatermark" class="settings-license-watermark"></div>
   </div>
 </div>
 
@@ -3441,8 +3631,71 @@
   </div>
 </div>
 
+<!-- Повноекранний екран активації ліцензії -->
+<div id="licenseModal" role="dialog" aria-modal="true" aria-labelledby="licenseModalTitle">
+  <form class="license-card" onsubmit="handleLicenseActivation(event)" novalidate>
+    <div class="license-brand">
+      <div class="license-logo-wrap">
+        <img src="./icon.png.jpg" alt="ДіМій" class="license-logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+        <svg class="license-logo-fallback" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M6.5 16.8L18 7L29.5 16.8" stroke="#4eb0be" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.5 15.2V26.2C9.5 27.2 10.3 28 11.3 28H24.7C25.7 28 26.5 27.2 26.5 26.2V15.2" stroke="#4eb0be" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14 21.5L17.2 24.5L23.5 18" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <svg class="license-wordmark" viewBox="0 1 84 30.5" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ДіМій">
+        <defs>
+          <linearGradient id="dmLicDropGrad" x1="23.6" y1="2.4" x2="23.6" y2="9.6" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#67e8f9"/>
+            <stop offset="55%" stop-color="#06b6d4"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+          <linearGradient id="dmLicFlameGrad" x1="57.6" y1="2" x2="57.6" y2="9.6" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fde047"/>
+            <stop offset="50%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#ea580c"/>
+          </linearGradient>
+        </defs>
+        <text x="0" y="27" fill="currentColor" font-family="Manrope, sans-serif" font-weight="800" font-size="26" letter-spacing="-0.03em">Д</text>
+        <rect x="21.5" y="11" width="4.2" height="16" rx="1.5" fill="currentColor"/>
+        <path d="M23.6 2.6C25 4.5 26.4 5.9 26.4 7.25C26.4 8.55 25.2 9.5 23.6 9.5C22 9.5 20.8 8.55 20.8 7.25C20.8 5.9 22.2 4.5 23.6 2.6Z" fill="url(#dmLicDropGrad)"/>
+        <ellipse cx="22.45" cy="7" rx="0.62" ry="1.1" transform="rotate(-14 22.45 7)" fill="#e0f2fe" opacity="0.82"/>
+        <text x="29" y="27" fill="currentColor" font-family="Manrope, sans-serif" font-weight="800" font-size="26" letter-spacing="-0.03em">М</text>
+        <rect x="55.5" y="11" width="4.2" height="16" rx="1.5" fill="currentColor"/>
+        <path d="M57.6 2C58.15 3.3 59.35 4.4 59.95 5.6C60.45 6.6 60.45 7.9 59.75 8.75C59.25 9.35 58.45 9.55 57.6 9.55C56.7 9.55 55.9 9.3 55.4 8.65C54.75 7.8 54.85 6.5 55.45 5.55C56.15 4.45 57.15 3.4 57.6 2Z" fill="url(#dmLicFlameGrad)"/>
+        <path d="M57.6 5.45C58.25 6.3 58.7 7.1 58.7 7.9C58.7 8.6 58.2 9.05 57.6 9.05C57 9.05 56.5 8.6 56.5 7.9C56.5 7.1 56.95 6.3 57.6 5.45Z" fill="#fef9c3"/>
+        <text x="63" y="27" fill="currentColor" font-family="Manrope, sans-serif" font-weight="800" font-size="26" letter-spacing="-0.03em">й</text>
+      </svg>
+      <h1 id="licenseModalTitle" class="license-title">Активація застосунку ДіМій</h1>
+      <p class="license-sub">Введіть ваш e-mail та персональний код активації для доступу до застосунку.</p>
+    </div>
+
+    <div class="license-field">
+      <label for="licenseEmailInput">Ваш E-mail</label>
+      <input type="email" id="licenseEmailInput" placeholder="name@example.com" autocomplete="email" inputmode="email" required>
+    </div>
+
+    <div class="license-field">
+      <label for="licenseKeyInput">Код активації</label>
+      <input type="text" id="licenseKeyInput" placeholder="DM-XXXX-XXXX" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+    </div>
+
+    <div id="licenseErrorBox" class="license-error" role="alert">Невірний код активації або E-mail</div>
+
+    <button type="submit" id="licenseActivateBtn" class="license-submit-btn">Активувати</button>
+
+    <div class="license-restore-box">
+      <div class="license-restore-label">Вже маєте активовану резервну копію?</div>
+      <div class="license-restore-actions">
+        <button type="button" class="license-restore-btn" onclick="connectGoogleDriveFromLicense()">Google Диск</button>
+        <button type="button" class="license-restore-btn" onclick="document.getElementById('importFile').click()">Копія .json</button>
+      </div>
+    </div>
+  </form>
+</div>
+
 <!-- Модальне вікно конфлікту при першому підключенні Google Диску -->
-<div id="cloudConflictModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cloudConflictTitle" style="z-index:330;">
+<div id="cloudConflictModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cloudConflictTitle" style="z-index:460;">
   <div class="modal-dialog">
     <div id="cloudConflictTitle" class="modal-title">Знайдено хмарну копію</div>
     <div id="cloudConflictBody" class="modal-body"></div>
@@ -3696,7 +3949,159 @@ const GDRIVE_FILE_ID_KEY = "dimiy_gdrive_file_id";
 const JSON_WARNING_KEY = "dimiy_json_warning_accepted";
 const JSON_EXPORTED_SIG_KEY = "dimiy_json_exported_sig";
 const IOS_TIP_SHOWN_KEY = "dimiy_ios_safari_tip_shown";
+const LICENSE_SECRET_KEY = "DIMIY_2027_SECRET_KEY";
+const LICENSE_EMAIL_KEY = "dimiy_license_email";
+const LICENSE_KEY_KEY = "dimiy_license_key";
 const TOKEN_REFRESH_MARGIN_MS = 3 * 60 * 1000; // 3 хвилини запасу
+
+let isLicenseVerified = false;
+let activeLicenseEmail = "";
+let activeLicenseKey = "";
+
+async function computeExpectedLicenseKey(email) {
+  const normalized = String(email || "").trim().toLowerCase() + "::" + LICENSE_SECRET_KEY;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
+  const hex = Array.from(new Uint8Array(buf))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+  return "DM-" + hex.slice(0, 4) + "-" + hex.slice(4, 8);
+}
+
+async function validateLicensePair(email, key) {
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const cleanKey = String(key || "").trim().toUpperCase();
+  if (!cleanEmail || !cleanEmail.includes("@") || !cleanKey) return false;
+  if (!window.crypto || !window.crypto.subtle) return false;
+  try {
+    const expected = await computeExpectedLicenseKey(cleanEmail);
+    return cleanKey === expected;
+  } catch (e) {
+    return false;
+  }
+}
+
+function getStoredLicense() {
+  try {
+    return {
+      email: (localStorage.getItem(LICENSE_EMAIL_KEY) || "").trim(),
+      key: (localStorage.getItem(LICENSE_KEY_KEY) || "").trim().toUpperCase()
+    };
+  } catch (e) {
+    return { email: "", key: "" };
+  }
+}
+
+function saveStoredLicense(email, key) {
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const cleanKey = String(key || "").trim().toUpperCase();
+  activeLicenseEmail = cleanEmail;
+  activeLicenseKey = cleanKey;
+  isLicenseVerified = Boolean(cleanEmail && cleanKey);
+  try {
+    localStorage.setItem(LICENSE_EMAIL_KEY, cleanEmail);
+    localStorage.setItem(LICENSE_KEY_KEY, cleanKey);
+  } catch (e) {}
+  updateLicenseWatermarkUI();
+}
+
+function updateLicenseWatermarkUI() {
+  const el = document.getElementById("settingsLicenseWatermark");
+  if (!el) return;
+  const email = activeLicenseEmail || getStoredLicense().email;
+  el.textContent = email ? ("Ліцензія: " + email) : "";
+}
+
+function showLicenseModal() {
+  const modal = document.getElementById("licenseModal");
+  if (modal) modal.classList.add("open");
+  document.body.classList.add("license-locked");
+}
+
+function hideLicenseModal() {
+  const modal = document.getElementById("licenseModal");
+  if (modal) modal.classList.remove("open");
+  document.body.classList.remove("license-locked");
+}
+
+function showLicenseError(msg) {
+  const box = document.getElementById("licenseErrorBox");
+  if (!box) return;
+  box.textContent = msg || "Невірний код активації або E-mail";
+  box.classList.add("is-visible");
+}
+
+function clearLicenseError() {
+  const box = document.getElementById("licenseErrorBox");
+  if (box) box.classList.remove("is-visible");
+}
+
+async function tryUnlockLicenseFromData(data, notifyOnUnlock = false) {
+  if (!data || typeof data !== "object") return false;
+  const licEmail = String(data.license_email || "").trim();
+  const licKey = String(data.license_key || "").trim();
+  if (!licEmail || !licKey) return false;
+  const valid = await validateLicensePair(licEmail, licKey);
+  if (!valid) return false;
+  const wasLocked = !isLicenseVerified;
+  saveStoredLicense(licEmail, licKey);
+  clearLicenseError();
+  hideLicenseModal();
+  if (wasLocked && notifyOnUnlock) {
+    triggerHaptic("success");
+    showToast("Ліцензію відновлено та застосунок активовано!");
+  }
+  return true;
+}
+
+async function handleLicenseActivation(event) {
+  if (event && typeof event.preventDefault === "function") event.preventDefault();
+  clearLicenseError();
+  const emailInput = document.getElementById("licenseEmailInput");
+  const keyInput = document.getElementById("licenseKeyInput");
+  const btn = document.getElementById("licenseActivateBtn");
+  const email = (emailInput ? emailInput.value : "").trim();
+  const key = (keyInput ? keyInput.value : "").trim().toUpperCase();
+
+  if (btn) btn.disabled = true;
+  try {
+    const ok = await validateLicensePair(email, key);
+    if (!ok) {
+      showLicenseError("Невірний код активації або E-mail");
+      triggerHaptic("medium");
+      return;
+    }
+    saveStoredLicense(email, key);
+    hideLicenseModal();
+    triggerHaptic("success");
+    showToast("Застосунок успішно активовано!");
+    if (typeof maybeShowIosSafariTip === "function") maybeShowIosSafariTip();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function verifyLicenseOnStartup() {
+  const stored = getStoredLicense();
+  if (stored.email && stored.key && await validateLicensePair(stored.email, stored.key)) {
+    activeLicenseEmail = stored.email.toLowerCase();
+    activeLicenseKey = stored.key.toUpperCase();
+    isLicenseVerified = true;
+    hideLicenseModal();
+    updateLicenseWatermarkUI();
+    return true;
+  }
+  isLicenseVerified = false;
+  activeLicenseEmail = "";
+  activeLicenseKey = "";
+  showLicenseModal();
+  updateLicenseWatermarkUI();
+  return false;
+}
+
+async function connectGoogleDriveFromLicense() {
+  await connectGoogleDrive();
+}
 
 let driveAccessToken = null;
 let driveTokenExpiresAt = 0;
@@ -4380,7 +4785,10 @@ async function uploadCloudDbFile(payloadObj, existingFileId = "", interactive = 
 }
 
 function buildCloudPayload() {
-  return {
+  const lic = getStoredLicense();
+  const licEmail = activeLicenseEmail || lic.email || "";
+  const licKey = activeLicenseKey || lic.key || "";
+  const payload = {
     app: "ДіМій",
     version: APP_VERSION,
     updatedAt: appData.updatedAt || new Date().toISOString(),
@@ -4388,6 +4796,11 @@ function buildCloudPayload() {
     tariffs: appData.tariffs,
     months: appData.months
   };
+  if (licEmail && licKey) {
+    payload.license_email = licEmail;
+    payload.license_key = licKey;
+  }
+  return payload;
 }
 
 function applyCloudData(data) {
@@ -4411,6 +4824,7 @@ function applyCloudData(data) {
   appData.pendingSync = false;
   saveLocal(false);
   renderAll();
+  tryUnlockLicenseFromData(data, true);
 }
 
 function showCloudConflictDialog(cloudDateLabel, cloudMonthsCount, localMonthsCount) {
@@ -6374,6 +6788,8 @@ function exportCSV() {
   pushRow(["Власник", appData.profile.owner || "—"]);
   pushRow(["Адреса", appData.profile.address || "—"]);
   pushRow(["Дата формування", reportDate]);
+  const licEmail = activeLicenseEmail || getStoredLicense().email;
+  if (licEmail) pushRow(["Ліцензія", licEmail]);
   pushRow(["Примітка", "Звіт створено лише для перегляду та друку (зворотний імпорт відсутній)"]);
   pushRow([]);
 
@@ -6548,7 +6964,15 @@ async function handleExportJsonClick() {
 }
 
 function exportJSON() {
-  const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+  const lic = getStoredLicense();
+  const exportObj = { ...appData };
+  const licEmail = activeLicenseEmail || lic.email;
+  const licKey = activeLicenseKey || lic.key;
+  if (licEmail && licKey) {
+    exportObj.license_email = licEmail;
+    exportObj.license_key = licKey;
+  }
+  const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -6591,9 +7015,12 @@ function importJSON(e) {
         renderAll();
         try { localStorage.setItem(JSON_EXPORTED_SIG_KEY, computeDataSignature(appData)); } catch (_) {}
         updateJsonDirtyIndicator();
+        const unlockedFromJson = await tryUnlockLicenseFromData(parsed, false);
         if (isDriveConnected()) pushToCloud(false);
         triggerHaptic("success");
-        showToast("Дані успішно відновлено!");
+        showToast(unlockedFromJson
+          ? "Дані та ліцензію успішно відновлено!"
+          : "Дані успішно відновлено!");
       } else {
         showToast("Невірний формат файлу копії");
       }
@@ -6678,6 +7105,7 @@ function updateSettingsFooter() {
       ? "Ост. синхр.: " + appData.lastSyncAt
       : "Ост. синхр.: ще не було";
   }
+  updateLicenseWatermarkUI();
 }
 
 function openSettingsModal() {
@@ -8726,13 +9154,29 @@ if (navigator.onLine) {
   setSyncStatus("offline", "Офлайн режим");
 }
 
+const licenseKeyEl = document.getElementById("licenseKeyInput");
+if (licenseKeyEl) {
+  licenseKeyEl.addEventListener("input", () => {
+    clearLicenseError();
+    const pos = licenseKeyEl.selectionStart;
+    licenseKeyEl.value = licenseKeyEl.value.toUpperCase();
+    try { licenseKeyEl.setSelectionRange(pos, pos); } catch (_) {}
+  });
+}
+const licenseEmailEl = document.getElementById("licenseEmailInput");
+if (licenseEmailEl) {
+  licenseEmailEl.addEventListener("input", clearLicenseError);
+}
+
+verifyLicenseOnStartup();
+
 function hideAppSplash() {
   const splash = document.getElementById("appSplash");
   if (!splash || splash.classList.contains("is-hidden")) return;
   splash.classList.add("is-hidden");
   setTimeout(() => {
     splash.style.display = "none";
-    maybeShowIosSafariTip();
+    if (isLicenseVerified) maybeShowIosSafariTip();
   }, 420);
 }
 setTimeout(hideAppSplash, 1350);
