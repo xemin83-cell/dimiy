@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dimiy-cache-v26';
+const CACHE_NAME = 'dimiy-cache-v27';
 const BASE_PATH = '/dimiy/';
 const ASSETS = [
   `${BASE_PATH}`,
