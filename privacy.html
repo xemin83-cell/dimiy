@@ -1,28 +1,205 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Політика конфіденційності — ДіМій</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #222; }
-        h1, h2 { color: #111; }
-    </style>
-</head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Політика конфіденційності — ДіМій</title>
+  <meta name="description" content="Політика конфіденційності застосунку обліку комунальних послуг «ДіМій» (https://xemin83-cell.github.io/dimiy/).">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #eef5f7;
+      --card: #ffffff;
+      --border: #c6dce2;
+      --text: #10323b;
+      --muted: #456873;
+      --accent: #185360;
+      --accent-soft: rgba(24, 83, 96, 0.08);
+      --ok: #15803d;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #081013;
+        --card: #102026;
+        --border: #1e3c47;
+        --text: #e6f0f2;
+        --muted: #9ebbc2;
+        --accent: #4eb0be;
+        --accent-soft: rgba(78, 176, 190, 0.12);
+        --ok: #4ade80;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Manrope", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.62;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 30px rgba(8, 22, 28, 0.08);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .back-link:hover { opacity: 0.9; }
+    h2 {
+      font-size: 16.5px;
+      font-weight: 800;
+      margin: 22px 0 8px;
+      color: var(--text);
+    }
+    p, li {
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    ul {
+      padding-left: 20px;
+      margin: 8px 0 12px;
+    }
+    li { margin-bottom: 6px; }
+    .highlight {
+      margin: 14px 0;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      font-size: 14px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      word-break: break-word;
+    }
+    a {
+      color: var(--accent);
+    }
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 28px 0 22px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ok);
+      margin-bottom: 6px;
+    }
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
-    <h1>Політика конфіденційності застосунку «ДіМій»</h1>
-    <p>Останнє оновлення: Грудень 2026 року</p>
+  <div class="wrap">
+    <main class="card">
+      <div class="brand">
+        <div>
+          <h1 class="brand-title">Політика конфіденційності «ДіМій»</h1>
+          <p class="meta">Офіційна сторінка застосунку: <a href="https://xemin83-cell.github.io/dimiy/" rel="noopener noreferrer">xemin83-cell.github.io/dimiy</a> · Останнє оновлення: 30 грудня 2026 р.</p>
+        </div>
+        <a href="./index.html" class="back-link">← Повернутися до «ДіМій»</a>
+      </div>
 
-    <h2>1. Загальні положення</h2>
-    <p>Застосунок «ДіМій» (веб-версія за адресою https://github.io та мобільний застосунок) створений для персонального обліку комунальних послуг.</p>
+      <h2>1. Загальні положення</h2>
+      <p>Вебзастосунок <strong>«ДіМій»</strong> (PWA) призначений для особистого обліку показників лічильників, тарифів і платежів за комунальні послуги. Ми поважаємо вашу приватність: застосунок працює за принципом <strong>local-first</strong> і не передає ваші персональні чи фінансові дані на власні сервери розробника.</p>
 
-    <h2>2. Збір та зберігання даних</h2>
-    <p>Ми не збираємо, не зберігаємо і не передаємо третім особам ваші персональні дані, показники лічильників, адреси чи фінансову інформацію на власних серверах. Усі введені дані зберігаються локально у пам'яті вашого пристрою.</p>
+      <h2>2. Які дані зберігаються</h2>
+      <p>Усі введені вами дані зберігаються локально у пам'яті вашого браузера (<code>localStorage</code>):</p>
+      <ul>
+        <li>назви та адреси ваших домоволодінь, ПІБ споживача (за вашим бажанням);</li>
+        <li>особові рахунки, тарифи, показники лічильників та історія платежів;</li>
+        <li>налаштування інтерфейсу (тема, вибраний банк, видимість послуг) та параметри ліцензії (дата старту пробного періоду, e-mail і код активації, якщо ліцензію активовано).</li>
+      </ul>
+      <p>Фото лічильників для розпізнавання цифр (OCR) обробляються <strong>виключно локально у вашому браузері</strong> за допомогою Tesseract.js і нікуди не завантажуються.</p>
 
-    <h2>3. Використання Google Диска (Google Drive API)</h2>
-    <p>За бажанням користувача застосунок підключається до Google Диска виключно для створення резервних копій бази даних (файл <code>dimiy_cloud_db.json</code>). Застосунок запитує мінімально необхідний дозвіл (<code>drive.appdata</code> / <code>drive.file</code>), що надає доступ лише до власної технічної папки застосунку і не дозволяє переглядати, змінювати чи видаляти будь-які інші файли на вашому Google Диску.</p>
+      <h2>3. Використання Google Drive API (OAuth 2.0)</h2>
+      <p>За бажанням ви можете увімкнути резервне копіювання та синхронізацію даних через власний акаунт Google Диск. Застосунок запитує лише один мінімальний дозвіл:</p>
+      <div class="highlight">
+        <code>https://www.googleapis.com/auth/drive.appdata</code><br>
+        Цей дозвіл надає доступ <strong>виключно до прихованої службової папки даних самого застосунку «ДіМій»</strong> на вашому Google Диску. Застосунок <strong>не має доступу</strong> до ваших особистих файлів, фотографій, документів, контактів або листів Gmail.
+      </div>
+      <ul>
+        <li>Дані резервної копії (<code>.json</code>) зберігаються лише у вашому власному Google Диску для перенесення й відновлення між вашими пристроями.</li>
+        <li>Застосунок не передає, не продає та не використовує дані Google для реклами, аналітики або навчання моделей ШІ.</li>
+      </ul>
 
-    <h2>4. Контакти</h2>
-    <p>Якщо у вас виникли запитання щодо роботи застосунку або конфіденційності даних, зв'яжіться з розробником через офіційну сторінку застосунку або за електронною поштою, вказаною в налаштуваннях.</p>
+      <h2>4. Дотримання Google API Services User Data Policy</h2>
+      <p>Використання застосунком «ДіМій» інформації, отриманої через Google API, та її передача до інших застосунків відповідають вимогам <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, включно з вимогами обмеженого використання (<strong>Limited Use requirements</strong>).</p>
+
+      <h2>5. Передача даних третім особам</h2>
+      <p>Ми <strong>не продаємо, не обмінюємо й не передаємо</strong> ваші дані третім особам. Застосунок не використовує трекери, рекламні SDK або сторонні сервіси аналітики. Зовнішні запити здійснюються лише до офіційних бібліотек CDN, шрифтів Google та Google API (виключно за вашою ініціативою під час синхронізації).</p>
+
+      <h2>6. Управління даними та видалення</h2>
+      <ul>
+        <li><strong>Експорт:</strong> ви будь-коли можете вивантажити всі дані у файл <code>.json</code> або <code>.csv</code>.</li>
+        <li><strong>Локальне видалення:</strong> очистіть дані сайту в налаштуваннях браузера, щоб повністю видалити локальну базу.</li>
+        <li><strong>Відкликання доступу Google:</strong> ви будь-коли можете відключити Google Диск у «Налаштуваннях» застосунку або відкликати дозвіл у налаштуваннях вашого акаунта Google (<a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>).</li>
+      </ul>
+
+      <h2>7. Контакти</h2>
+      <p>З питань конфіденційності або роботи із застосунком звертайтеся на електронну пошту: <a href="mailto:xemin83@gmail.com">xemin83@gmail.com</a>.</p>
+
+      <hr class="divider">
+
+      <span class="badge">ENGLISH SUMMARY (FOR GOOGLE OAUTH VERIFICATION)</span>
+      <h2>Privacy Policy Summary — DiMiy</h2>
+      <p><strong>DiMiy</strong> (<code>https://xemin83-cell.github.io/dimiy/</code>) is a local-first Progressive Web App for personal utility meter tracking. All user records are stored locally in the user's browser (<code>localStorage</code>). OCR meter scanning runs strictly client-side.</p>
+      <p>Optional cloud backup uses Google OAuth 2.0 solely with the restricted-minimal scope <code>https://www.googleapis.com/auth/drive.appdata</code> to read and write the app's own backup file inside the user's hidden Google Drive App Data folder. DiMiy cannot view, modify, or delete any other files on the user's Google Drive, does not run backend storage servers, and does not sell, share, or use Google user data for advertising or analytics.</p>
+      <p>DiMiy's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+      <p>Users may revoke access at any time via <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account Permissions</a>. Contact: <a href="mailto:xemin83@gmail.com">xemin83@gmail.com</a>.</p>
+    </main>
+    <footer>© 2026 ДіМій · Політика конфіденційності</footer>
+  </div>
 </body>
 </html>
