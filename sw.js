@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dimiy-cache-v33';
+const CACHE_NAME = 'dimiy-cache-v34';
 const BASE_PATH = '/dimiy/';
 const ASSETS = [
   `${BASE_PATH}`,
@@ -6,7 +6,8 @@ const ASSETS = [
   `${BASE_PATH}manifest.json`,
   `${BASE_PATH}icon-192.png`,
   `${BASE_PATH}icon-512.png`,
-  `${BASE_PATH}icon.png.jpg`
+  `${BASE_PATH}icon.png.jpg`,
+  `${BASE_PATH}dimiy_manual_v2.1.pdf`
 ];
 
 const BYPASS_HOSTS = [
