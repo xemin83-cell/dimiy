@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dimiy-cache-v37';
+const CACHE_NAME = 'dimiy-cache-v38';
 const BASE_PATH = '/dimiy/';
 const ASSETS = [
   `${BASE_PATH}`,
@@ -23,16 +23,22 @@ const BYPASS_HOSTS = [
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(ASSETS.map(url => cache.add(url)))
-    )
+    caches.open(CACHE_NAME).then(async cache => {
+      await cache.add(`${BASE_PATH}index.html`);
+      const rest = ASSETS.filter(url => url !== `${BASE_PATH}index.html`);
+      await Promise.allSettled(rest.map(url => cache.add(url)));
+    })
   );
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter(k => k.startsWith('dimiy-cache-') && k !== CACHE_NAME)
+          .map(k => caches.delete(k))
+      )
     ).then(() => clients.claim())
   );
 });
