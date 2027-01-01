@@ -5211,7 +5211,7 @@
           if (day >= r.start || day <= r.end) return true;
         }
       } else if (r.type === "days") {
-        if (r.days.indexOf(day) !== -1) return true;
+        if (r.days.some(function (d) { return Math.min(d, daysInMonth) === day; })) return true;
       }
     }
     return false;
